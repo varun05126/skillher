@@ -10,47 +10,39 @@ first unfinished step. Do not redo completed work unless its test fails.
 
 ========== RULES ==========
 - No changes to UI design, colors, fonts, layout or themes.
-- Stack: Django, Tailwind CDN, vanilla JS, PostgreSQL, Render, Groq, YouTube,
-  Wikipedia. Nodemailer on Vercel for email only.
+- Stack: Django 5.2, Python 3.13, Tailwind CDN, vanilla JS, PostgreSQL,
+  Render, Groq, YouTube, Wikipedia. Nodemailer on Vercel for email only.
 - Never print or commit secrets. .env.example holds placeholders only.
 - No TODOs, dummy buttons, fake data or invented links.
 - Ask before adding dependencies or paid services, deleting data or files, or
   rewriting pushed history. Never force push.
-- Work on the completion branch. Merge into main only when I approve.
-- After each step: test, update PROGRESS.md, commit, push and report.
+- Work on completion. Never merge into main without my approval.
+- After each step: test, scan for secrets, update PROGRESS.md, commit, push,
+  report what changed and how to test, then stop.
 
 ========== DONE ==========
-Audit, fixes, rename, full main flow, Phase 4 features and pages, and the
-email relay code (email-relay/, not yet verified with a real email).
+Audit, fixes, rename, main flow, Phase 4, email relay code (not yet verified
+with real email), Python 3.13 pin (commit 86a53ac).
 
-========== STEP A: DEPLOY NOW (merge approved, this time only) ==========
-1. On completion: when email delivery fails and
-   EMAIL_VERIFICATION_REQUIRED=True, do not mark the account verified. Keep it
-   unverified, show a clear error and allow resend. Add a test.
-2. Run all tests, check --deploy, fresh database migrate and a secret scan.
-   Stop if tests, migration or the scan fail.
-3. Confirm .env, db.sqlite3, .venv, logs, node_modules and .vercel are not
-   tracked.
-4. Merge completion into main and push main.
-5. Report the merge commit. Do not claim the live site works unless checked.
-   Then stop until I confirm the deploy.
+========== STEP 1: MERGE (approved, this time only) ==========
+Run tests and a secret scan. Merge completion into main, push main and report
+the commit. Stop until I confirm the live site works.
 
-========== STEP B: SECURITY ==========
+========== STEP 2: SECURITY ==========
 - HSTS (short duration first), secure cookies, CSRF, security headers
-- Owner checks on every user route; XSS and SQL injection review
+- Owner checks on every user route, tested with two users
+- XSS and SQL injection review; no unsafe HTML from AI or APIs
 - Shared rate limits on login, registration, resend and password reset
-- No name or email sent to Groq; no unsafe HTML from AI or APIs
+- No name or email sent to Groq; secure the email relay
 
-========== STEP C: LOAD AND SCALABILITY ==========
-- Gunicorn workers, threads and timeout suited to Render free
-- /health/, connection reuse, indexes, no N+1 queries
+========== STEP C / STEP 3: LOAD AND SCALABILITY ==========
+- Gunicorn settings suited to Render free; /health/
+- Connection reuse, indexes, no N+1 queries
 - Timeouts, limited retries, caching, partial-failure fallbacks
 - Locust locally with mocked APIs: 10, 50, 100 users. Report real p95 and
   error rate. Targets: under 1s at 50 users, errors under 1%.
 
 ========== STEP D: DELIVERY ==========
-- Full-flow and permission tests with mocked APIs
-- Error handling, logging, seed data, backup guide
+- Full-flow and permission tests, error handling, logging
+- Seed data, backup guide (note Render free database expiry)
 - README, Render and Vercel guides, updated image.svg
-
-Stop after each step. Start with Step A.
