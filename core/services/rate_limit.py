@@ -2,7 +2,7 @@
 
 import hashlib
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import RequestRateLimit
@@ -30,8 +30,12 @@ def check_shared_rate_limit(request, scope, max_attempts=10, window_seconds=300)
     with transaction.atomic():
         record = RequestRateLimit.objects.select_for_update().filter(key=key).first()
         if record is None:
-            RequestRateLimit.objects.create(key=key, attempts=1, window_started_at=now)
-            return True, 0
+            try:
+                with transaction.atomic():
+                    RequestRateLimit.objects.create(key=key, attempts=1, window_started_at=now)
+                    return True, 0
+            except IntegrityError:
+                record = RequestRateLimit.objects.select_for_update().get(key=key)
 
         elapsed = (now - record.window_started_at).total_seconds()
         if elapsed >= window_seconds:

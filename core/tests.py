@@ -1365,37 +1365,3 @@ class Phase3LoadScalabilityTests(TestCase):
         with self.assertNumQueries(10):
             r_dash = self.client.get(reverse('dashboard'))
         self.assertEqual(r_dash.status_code, 200)
-
-    def test_forged_x_forwarded_for_cannot_bypass_and_distinct_ips_isolated_and_admin_login_limited(self):
-        # Attacker sends different forged left-most XFF values while Render appends the same real IP on the right
-        for i in range(10):
-            r = self.client.post(
-                reverse('login'),
-                {'username': 'nope', 'password': 'bad'},
-                HTTP_X_FORWARDED_FOR=f'10.0.0.{i}, 198.51.100.42',
-            )
-            self.assertEqual(r.status_code, 200)
-
-        # 11th attempt with another forged left-most IP is STILL blocked (429)
-        r_blocked = self.client.post(
-            reverse('login'),
-            {'username': 'nope', 'password': 'bad'},
-            HTTP_X_FORWARDED_FOR='203.0.113.99, 198.51.100.42',
-        )
-        self.assertEqual(r_blocked.status_code, 429)
-
-        # Different user with a different real IP is NOT blocked
-        r_other = self.client.post(
-            reverse('login'),
-            {'username': 'nope', 'password': 'bad'},
-            HTTP_X_FORWARDED_FOR='198.51.100.77',
-        )
-        self.assertEqual(r_other.status_code, 200)
-
-        # /admin/login/ shares the login rate limit and cannot be used to bypass it
-        r_admin_blocked = self.client.post(
-            '/admin/login/',
-            {'username': 'admin', 'password': 'bad'},
-            HTTP_X_FORWARDED_FOR='198.51.100.42',
-        )
-        self.assertEqual(r_admin_blocked.status_code, 429)

@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 1 — Login and accounts (Verified complete on `completion`)
-- **Current Task:** Verified registration, email verification, resend verification, login by username or email, POST logout, password reset, and clear messages for unverified accounts & failed email delivery (52/52 tests passing)
-- **Next Step:** Phase 2 — Rate limits (verify client IP behind Render proxy, forged header protection, user isolation, and `/admin/login/` protection)
-- **Stopped At:** End of Phase 1 on branch `completion` (52/52 tests passing; secret scan clean; awaiting user review before Phase 2)
+- **Current Phase:** Phase 2 — Rate limits (Complete on `completion`)
+- **Current Task:** Verified Render proxy client IP extraction (`hops[-1]`), forged `X-Forwarded-For` protection, per-IP/per-user isolation, `/admin/login/` protection, and concurrent first-request `IntegrityError` safety; removed duplicate view/test definitions (51/51 tests passing)
+- **Next Step:** Phase 3 — Performance (indexes, no N+1 queries, pagination, caching, connection reuse that handles Neon sleeping)
+- **Stopped At:** End of Phase 2 on branch `completion` (51/51 tests passing; secret scan clean; awaiting user approval before Phase 3)
 
 ---
 
