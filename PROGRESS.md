@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 3 — Main Flow, Part C (Completed on `completion` branch)
-- **Current Task:** Phase 3 complete (Parts A, B, C); real YouTube call pending `YOUTUBE_API_KEY` in `.env`; awaiting user approval for Phase 4 (Features and Pages)
-- **Next Step:** Upon user approval, begin **Phase 4: Features and Pages** on `completion` branch (and run real YouTube call once `YOUTUBE_API_KEY` is added to `.env`)
-- **Stopped At:** End of Phase 3 Part C on branch `completion` (all 28 tests passing)
+- **Current Phase:** Phase 4 — Features and Pages (Completed on `completion` branch)
+- **Current Task:** Step 4 merge-prep checks complete; awaiting user `"merge"` reply
+- **Next Step:** Merge `completion` into `main` when user replies `"merge"`, then proceed to Phase 5 (Security)
+- **Stopped At:** End of Phase 4 / Merge preparation on branch `completion` (35/35 tests passing)
 
 ---
 
@@ -42,15 +42,16 @@
 - [x] Loading state & no-double-submit on generate buttons + cross-worker 1-per-2-min AI rate limit (`AIRateLimit`)
 
 ### Phase 4: Features and Pages
-- [ ] Pages & routes: home, register, login, forgot/reset password, profile, settings, assessment, assessment history, recommendations, roadmap, resources, bookmarks, career guidance, dashboard, privacy, 403, 404, 500
-- [ ] View, edit, and delete assessments (with owner checks)
-- [ ] History, delete, and regenerate recommendations and roadmaps (`batch_id`)
-- [ ] Bookmarks, watched videos, search, filter, pagination
-- [ ] Loading state on generate button & double-submit prevention
-- [ ] Change password and delete account (with confirmation)
-- [ ] Django admin registration for all models
-- [ ] Mobile hamburger menu in existing style + responsive pages
-- [ ] Loading, empty, success, and error states + basic accessibility (ARIA, focus, labels)
+- [x] Pages & routes: home, register, login, forgot/reset password, profile, settings, assessment, assessment history, recommendations, roadmap, resources, bookmarks, career guidance, dashboard, privacy, 403, 404, 500
+- [x] View, edit, and delete assessments (with owner checks)
+- [x] History, delete, and regenerate recommendations and roadmaps (`batch_id`)
+- [x] Bookmarks, watched videos, search, filter, pagination
+- [x] Loading state on generate button & double-submit prevention
+- [x] Change password and delete account (with confirmation)
+- [x] Django admin registration for all models
+- [x] Mobile hamburger menu in existing style + responsive pages
+- [x] Loading, empty, success, and error states + basic accessibility (ARIA, focus, labels)
+- [x] `EMAIL_VERIFICATION_REQUIRED` env flag (default `True`)
 
 ### Phase 5: Security
 - [ ] Password hashing with Django defaults and validators
@@ -78,6 +79,12 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 4B & Merge Prep (branch `completion`)**
+  - Added `EMAIL_VERIFICATION_REQUIRED` (default `True`), forgot/reset password (`HerAscendPasswordResetView` + templates), change password, `settings_view`, `delete_account` (password-verified), `privacy_view`, mobile hamburger menu, and accessibility landmarks/focus styles.
+  - Sanitized `.env.example` placeholders before push after catching real keys accidentally pasted there.
+  - Ran secret scan (`main..completion`), fresh DB migration (`0001`–`0009`), `manage.py check --deploy` (`1` warning: `security.W004` `SECURE_HSTS_SECONDS`, planned for Phase 5), and all 35 tests (`OK`).
+- **2026-12-12 — Phase 4A: CRUD, History, Resources, Bookmarks & Watched Videos (branch `completion`)**
+  - Added `Bookmark` and `WatchedVideo` models + admin + migration `0009`, assessment history/edit/delete, recommendation batch & roadmap delete, `/resources/`, `/bookmarks/`, search/filter/pagination, and strict owner checks.
 - **2026-12-12 — Pre-Phase 4: Rate-Limit Fix & Real E2E Verification (branch `completion`)**
   - Split `check_and_consume_ai_rate_limit` into `check_ai_rate_limit` + `record_ai_rate_limit` so failed AI generations never consume the user's 2-minute cooldown and always preserve previous results.
   - Added retry-after-failure assertion in `core/tests.py`; all 28 tests pass.
