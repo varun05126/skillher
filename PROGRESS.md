@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 4 — Features and Pages (Completed on `completion` branch)
-- **Current Task:** Step 4 merge-prep checks complete; awaiting user `"merge"` reply
-- **Next Step:** Merge `completion` into `main` when user replies `"merge"`, then proceed to Phase 5 (Security)
-- **Stopped At:** End of Phase 4 / Merge preparation on branch `completion` (35/35 tests passing)
+- **Current Phase:** Remaining Work — Step 1: Email Relay (Completed on `completion` branch)
+- **Current Task:** Step 1 complete; awaiting user approval to start Step 2 (Security)
+- **Next Step:** Upon user approval, begin **Step 2: Security** (HSTS, secure cookies, CSRF, security headers, shared rate limits on login/register/resend/reset/AI)
+- **Stopped At:** End of Step 1 (Email Relay) on branch `completion` (38/38 tests passing)
 
 ---
 
@@ -79,6 +79,11 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Remaining Work Step 1: Vercel Email Relay (branch `completion`)**
+  - Created `email-relay/` Vercel function (`package.json`, `api/send.js`) using Nodemailer + Gmail, enforcing `POST` only, constant-time `x-relay-secret` header check, strict JSON/email/length validation, and zero secret logging (`node --check` passed).
+  - Created `core/email_backend.py` (`RelayEmailBackend` with 10s HTTPS timeout and safe error handling, plus `is_email_configured()`).
+  - Updated `herascend/settings.py`, `.env.example`, `.gitignore`, `core/forms.py` (`HerAscendPasswordResetForm` + safe verification fallback), and `core/views.py` so unconfigured/failing email never locks users out or falsely claims an email was sent.
+  - Added 3 tests in `Step1EmailRelayTests`; all 38 tests pass.
 - **2026-12-12 — Phase 4B & Merge Prep (branch `completion`)**
   - Added `EMAIL_VERIFICATION_REQUIRED` (default `True`), forgot/reset password (`HerAscendPasswordResetView` + templates), change password, `settings_view`, `delete_account` (password-verified), `privacy_view`, mobile hamburger menu, and accessibility landmarks/focus styles.
   - Sanitized `.env.example` placeholders before push after catching real keys accidentally pasted there.

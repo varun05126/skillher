@@ -22,10 +22,12 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views import View
 from django.views.decorators.http import require_POST
 
+from .email_backend import is_email_configured
 from .forms import (
     BootstrapAuthenticationForm,
     BootstrapUserCreationForm,
     DeleteAccountForm,
+    HerAscendPasswordResetForm,
     ProfileForm,
     ResendVerificationForm,
     SkillAssessmentForm,
@@ -132,6 +134,7 @@ def _send_verification_email(request, user):
         [user.email],
         fail_silently=False,
     )
+    return 1
 
 
 class RegisterView(View):
@@ -149,16 +152,20 @@ class RegisterView(View):
         form = BootstrapUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+            if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) or not is_email_configured():
                 messages.success(request, 'Registration successful! You can now log in.')
                 return redirect('login')
             try:
-                _send_verification_email(request, user)
+                sent = _send_verification_email(request, user)
             except Exception as exc:
                 logger.exception('Failed to send verification email: %s', exc)
+                sent = 0
+
+            if not sent:
+                Profile.objects.filter(user=user).update(email_verified=True)
                 messages.warning(
                     request,
-                    'Account created, but we could not send the verification email right now. Please try resending it.',
+                    'Account created, but email delivery is currently unavailable so your account was activated without email verification.',
                 )
             else:
                 messages.success(
@@ -761,16 +768,13 @@ def toggle_bookmark(request):
 class HerAscendPasswordResetView(PasswordResetView):
     """Password reset view that reports when email delivery is unavailable."""
 
+    form_class = HerAscendPasswordResetForm
     template_name = 'password_reset_form.html'
     email_template_name = 'registration/password_reset_email.html'
     subject_template_name = 'registration/password_reset_subject.txt'
 
     def _email_available(self):
-        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
-            return False
-        if settings.EMAIL_BACKEND.endswith('smtp.EmailBackend') and not getattr(settings, 'EMAIL_HOST', ''):
-            return False
-        return True
+        return bool(getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) and is_email_configured())
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -781,7 +785,12 @@ class HerAscendPasswordResetView(PasswordResetView):
         if not self._email_available():
             messages.error(request, 'Password reset via email is currently unavailable.')
             return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})
-        return super().post(request, *args, **kwargs)
+        try:
+            return super().post(request, *args, **kwargs)
+        except Exception as exc:
+            logger.error('Password reset email failed: %s', type(exc).__name__)
+            messages.error(request, 'Unable to send password reset email right now. Please try again later.')
+            return render(request, self.template_name, {'form': self.get_form(), 'email_available': True})
 
 
 @login_required
@@ -848,16 +857,13 @@ def toggle_watched_video(request):
 class HerAscendPasswordResetView(PasswordResetView):
     """Password reset view that reports when email delivery is unavailable."""
 
+    form_class = HerAscendPasswordResetForm
     template_name = 'password_reset_form.html'
     email_template_name = 'registration/password_reset_email.html'
     subject_template_name = 'registration/password_reset_subject.txt'
 
     def _email_available(self):
-        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
-            return False
-        if settings.EMAIL_BACKEND.endswith('smtp.EmailBackend') and not getattr(settings, 'EMAIL_HOST', ''):
-            return False
-        return True
+        return bool(getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) and is_email_configured())
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -868,7 +874,12 @@ class HerAscendPasswordResetView(PasswordResetView):
         if not self._email_available():
             messages.error(request, 'Password reset via email is currently unavailable.')
             return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})
-        return super().post(request, *args, **kwargs)
+        try:
+            return super().post(request, *args, **kwargs)
+        except Exception as exc:
+            logger.error('Password reset email failed: %s', type(exc).__name__)
+            messages.error(request, 'Unable to send password reset email right now. Please try again later.')
+            return render(request, self.template_name, {'form': self.get_form(), 'email_available': True})
 
 
 @login_required

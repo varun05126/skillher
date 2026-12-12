@@ -29,6 +29,7 @@ htmlcov/
 .tox/
 
 node_modules/
+email-relay/node_modules/
 frontend/node_modules/
 
 dist/

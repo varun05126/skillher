@@ -2,10 +2,13 @@ import re
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.mail import EmailMultiAlternatives
+from django.template import loader
 
+from .email_backend import is_email_configured
 from .models import Profile, SkillAssessment
 
 
@@ -50,7 +53,7 @@ class BootstrapAuthenticationForm(AuthenticationForm):
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
-        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) or not is_email_configured():
             return
         try:
             profile = user.profile
@@ -120,10 +123,10 @@ class BootstrapUserCreationForm(UserCreationForm):
         user.email = self.cleaned_data['email']
         if commit:
             user.save()
-            verified_default = not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True)
+            require_verify = getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) and is_email_configured()
             Profile.objects.update_or_create(
                 user=user,
-                defaults={'email_verified': verified_default},
+                defaults={'email_verified': not require_verify},
             )
         return user
 
@@ -136,6 +139,28 @@ class DeleteAccountForm(forms.Form):
             'placeholder': 'Enter your current password to confirm'
         })
     )
+
+
+class HerAscendPasswordResetForm(PasswordResetForm):
+    """PasswordResetForm that propagates delivery errors so UI never falsely claims email was sent."""
+
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        subject = loader.render_to_string(subject_template_name, context)
+        subject = ''.join(subject.splitlines())
+        body = loader.render_to_string(email_template_name, context)
+        email_message = EmailMultiAlternatives(subject, body, from_email, [to_email])
+        if html_email_template_name is not None:
+            html_email = loader.render_to_string(html_email_template_name, context)
+            email_message.attach_alternative(html_email, 'text/html')
+        email_message.send()
 
 
 class ResendVerificationForm(forms.Form):

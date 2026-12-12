@@ -107,3 +107,43 @@ my approval.
 ========== HOW TO WORK ==========
 One phase at a time, one task at a time. After each task, tell me what changed
 and how to test it. Wait for my approval before the next phase.
+
+========== REMAINING WORK ==========
+RULES
+- Keep the current UI, colors and themes.
+- Never print or commit secrets. Real values go only in .env; .env.example
+  holds placeholders only. Scan before every commit.
+- No TODOs or fake data. Ask before adding dependencies, paid services,
+  deleting data or rewriting pushed history.
+- After each step: test, update PROGRESS.md, commit, push, report and stop.
+
+STEP 1: EMAIL RELAY (Render free blocks SMTP)
+- email-relay/: one Vercel function using Nodemailer and Gmail. POST only,
+  secret header (EMAIL_RELAY_SECRET), input validation, no secrets in logs.
+- Django email backend calling EMAIL_RELAY_URL over HTTPS with timeout and
+  safe failure. Verification and password reset must use it.
+- If email is not configured, verification and reset must not lock users out
+  or claim an email was sent. Never send real email in tests.
+- Give me exact Vercel deployment steps.
+
+STEP 2: SECURITY
+- HSTS (start with a short duration), secure cookies, CSRF, security headers
+- Owner checks on every user route; XSS and SQL injection review
+- Shared rate limits on login, registration, resend, reset and AI generation
+- No name or email sent to Groq; no unsafe HTML from AI or APIs
+
+STEP 3: LOAD AND SCALABILITY
+- Gunicorn workers, threads and timeout suited to Render free
+- /health/, connection reuse, indexes, no N+1 queries
+- Timeouts, limited retries, caching and partial-failure fallbacks
+- Locust locally with mocked APIs: 10, 50, 100 users. Report real p95 and
+  error rate, against targets of under 1s at 50 users and under 1% errors.
+
+STEP 4: DELIVERY
+- Full tests, error handling, logging, seed data, backup guide
+- README, .env.example, Render and Vercel guides, updated image.svg
+
+STEP 5: MERGE
+- Run tests, check --deploy, fresh database migrate and a secret scan.
+- List the Render and Vercel settings, then STOP until I reply "merge".
+- Then merge completion into main without force push, and push.

@@ -1,0 +1,12 @@
+{
+  "name": "herascend-email-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight Vercel HTTPS-to-Gmail email relay for HerAscend",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

@@ -146,17 +146,26 @@ LOGOUT_REDIRECT_URL = 'login'
 
 GROQ_MODEL = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b').strip() or 'openai/gpt-oss-120b'
 
-# Email configuration (console backend locally; SMTP in production with explicit error if unconfigured)
+# Email configuration (Vercel HTTPS relay, local console, or SMTP)
 EMAIL_VERIFICATION_REQUIRED = os.environ.get('EMAIL_VERIFICATION_REQUIRED', 'True') == 'True'
+EMAIL_RELAY_URL = os.environ.get('EMAIL_RELAY_URL', '').strip()
+EMAIL_RELAY_SECRET = os.environ.get('EMAIL_RELAY_SECRET', '').strip()
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
-if DEBUG:
-    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or 'django.core.mail.backends.console.EmailBackend'
+
+explicit_email_backend = os.environ.get('EMAIL_BACKEND', '').strip()
+if explicit_email_backend:
+    EMAIL_BACKEND = explicit_email_backend
+elif EMAIL_RELAY_URL and EMAIL_RELAY_SECRET:
+    EMAIL_BACKEND = 'core.email_backend.RelayEmailBackend'
+elif DEBUG:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+elif EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 else:
-    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or 'django.core.mail.backends.smtp.EmailBackend'
-    if not EMAIL_HOST:
-        logging.getLogger('herascend.settings').error(
-            'SMTP is not configured in production: EMAIL_HOST is empty.'
-        )
+    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
+    logging.getLogger('herascend.settings').error(
+        'Email delivery is not configured in production: set EMAIL_RELAY_URL/EMAIL_RELAY_SECRET or EMAIL_HOST.'
+    )
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()

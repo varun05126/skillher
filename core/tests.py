@@ -516,8 +516,8 @@ class Phase3PartBResourceRetrievalTests(TestCase):
             cwd=settings.BASE_DIR,
         )
         self.assertEqual(res.returncode, 0)
-        self.assertIn('BACKEND=django.core.mail.backends.smtp.EmailBackend', res.stdout)
-        self.assertIn('SMTP is not configured in production', res.stderr)
+        self.assertIn('BACKEND=django.core.mail.backends.dummy.EmailBackend', res.stdout)
+        self.assertIn('Email delivery is not configured in production', res.stderr)
 
     def test_env_example_contains_required_keys(self):
         content = (settings.BASE_DIR / '.env.example').read_text(encoding='utf-8')
@@ -993,3 +993,102 @@ class Phase4BAuthSettingsAccessibilityTests(TestCase):
         core_models = apps.get_app_config('core').get_models()
         for model in core_models:
             self.assertIn(model, admin.site._registry, f'{model.__name__} is not registered in admin')
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Step1EmailRelayTests(TestCase):
+    def test_relay_backend_sends_https_post_with_secret_and_handles_failure_safely(self):
+        from django.core.mail import send_mail
+
+        secret = 'relay-super-secret-xyz-999'
+        mock_ok = MagicMock(status_code=200)
+        mock_ok.raise_for_status.return_value = None
+
+        with override_settings(
+            DEBUG=False,
+            EMAIL_BACKEND='core.email_backend.RelayEmailBackend',
+            EMAIL_RELAY_URL='https://relay.example.vercel.app/api/send',
+            EMAIL_RELAY_SECRET=secret,
+        ), patch('core.email_backend.httpx.post', return_value=mock_ok) as mock_post:
+            sent = send_mail('Hello', 'Body text', 'noreply@herascend.local', ['user@example.com'])
+
+        self.assertEqual(sent, 1)
+        self.assertEqual(mock_post.call_count, 1)
+        self.assertEqual(mock_post.call_args.kwargs['headers']['x-relay-secret'], secret)
+        self.assertEqual(mock_post.call_args.kwargs['timeout'], 10.0)
+
+        # Reject non-HTTPS in production
+        with override_settings(
+            DEBUG=False,
+            EMAIL_BACKEND='core.email_backend.RelayEmailBackend',
+            EMAIL_RELAY_URL='http://insecure.example.com/api/send',
+            EMAIL_RELAY_SECRET=secret,
+        ):
+            with self.assertRaises(RuntimeError):
+                send_mail('Hello', 'Body', 'a@b.com', ['c@d.com'])
+
+        # Timeout never logs secret
+        with override_settings(
+            DEBUG=False,
+            EMAIL_BACKEND='core.email_backend.RelayEmailBackend',
+            EMAIL_RELAY_URL='https://relay.example.vercel.app/api/send',
+            EMAIL_RELAY_SECRET=secret,
+        ), patch('core.email_backend.httpx.post', side_effect=httpx.TimeoutException('timeout')), self.assertLogs(
+            'core.email_backend', level='ERROR'
+        ) as cm:
+            sent_fail = send_mail('Hello', 'Body', 'a@b.com', ['c@d.com'], fail_silently=True)
+        self.assertEqual(sent_fail, 0)
+        self.assertNotIn(secret, '\n'.join(cm.output))
+
+    def test_unconfigured_email_does_not_lock_out_or_claim_sent(self):
+        with override_settings(
+            EMAIL_VERIFICATION_REQUIRED=True,
+            EMAIL_BACKEND='django.core.mail.backends.dummy.EmailBackend',
+        ):
+            reg = self.client.post(
+                reverse('register'),
+                {
+                    'full_name': 'Nisha Rao',
+                    'username': 'nisha',
+                    'email': 'nisha@example.com',
+                    'password1': 'StrongPass123!',
+                    'password2': 'StrongPass123!',
+                },
+                follow=True,
+            )
+            self.assertNotContains(reg, 'check your email to verify')
+            user = User.objects.get(username='nisha')
+            self.assertTrue(user.profile.email_verified)
+
+            login_resp = self.client.post(reverse('login'), {'username': 'nisha', 'password': 'StrongPass123!'})
+            self.assertRedirects(login_resp, reverse('dashboard'), fetch_redirect_response=False)
+
+            reset_get = self.client.get(reverse('password_reset'))
+            self.assertContains(reset_get, 'unavailable')
+
+    def test_relay_failure_during_registration_and_reset_does_not_lock_out_or_claim_sent(self):
+        with override_settings(
+            DEBUG=False,
+            EMAIL_VERIFICATION_REQUIRED=True,
+            EMAIL_BACKEND='core.email_backend.RelayEmailBackend',
+            EMAIL_RELAY_URL='https://relay.example.vercel.app/api/send',
+            EMAIL_RELAY_SECRET='secret-123',
+        ), patch('core.email_backend.httpx.post', side_effect=httpx.TimeoutException('timeout')):
+            reg = self.client.post(
+                reverse('register'),
+                {
+                    'full_name': 'Tara Verma',
+                    'username': 'tara',
+                    'email': 'tara@example.com',
+                    'password1': 'StrongPass123!',
+                    'password2': 'StrongPass123!',
+                },
+                follow=True,
+            )
+            self.assertContains(reg, 'activated without email verification')
+            tara = User.objects.get(username='tara')
+            self.assertTrue(tara.profile.email_verified)
+
+            reset_resp = self.client.post(reverse('password_reset'), {'email': 'tara@example.com'})
+            self.assertEqual(reset_resp.status_code, 200)
+            self.assertContains(reset_resp, 'Unable to send password reset email')
