@@ -13,9 +13,9 @@ first unfinished phase. Do not rebuild what already works.
 - No changes to UI design, colors, fonts, layout or themes. Fix only what is
   broken or misaligned.
 - Stack: Django 5.2, Python 3.13, Tailwind CDN, vanilla JS, Neon PostgreSQL,
-  Render free, Groq, YouTube, Wikipedia, Nodemailer on Vercel for email only.
-- Never print, log or commit secrets or .env values. Placeholders only in docs
-  and .env.example.
+  Render free, Groq, YouTube, Wikipedia, Nodemailer on Vercel for email.
+- Always use .venv/bin/python. Local development uses SQLite.
+- Never print, log or commit secrets or .env values.
 - Never run tests, seed data or load tests against the production database.
 - No TODOs, dummy buttons, fake data or invented links.
 - Ask before adding dependencies or paid services, deleting data or files, or
@@ -27,20 +27,8 @@ first unfinished phase. Do not rebuild what already works.
 
 ========== ALREADY DONE ==========
 Audit, fixes, rename, main flow, features and pages, email relay code (not yet
-verified with real email), Python 3.13 pin, merge into main (3d11d9a).
-
-========== PHASE 1: FULL QA AND FIX ==========
-Run the app locally with a test database. As a new user, an existing user and
-an admin, try every page, link, form and button.
-- Flow: register, verify, login, profile, assessment, resources,
-  recommendations, roadmap, career guidance, dashboard
-- History, edit, delete, regenerate, bookmarks, watched videos, search,
-  filter, pagination, password reset/change, delete account, logout
-- Wrong and empty input, double clicks, expired session, back button
-- API failures: Groq, YouTube, Wikipedia, email relay, database
-- Light and dark mode, mobile and desktop widths, browser console errors
-First give a bug table: page, problem, cause, severity. Then fix all of them,
-with a test for each fix. List anything you could not check.
+verified with real email), merge into main (3d11d9a), Phase 1 QA fixes
+(6b2b60b, on completion only, browser check pending).
 
 ========== PHASE 2: SECURITY ==========
 - HSTS (short duration first), secure cookies, CSRF, security headers
@@ -57,9 +45,9 @@ with a test for each fix. List anything you could not check.
   error rate. Targets: under 1s at 50 users, errors under 1%.
 
 ========== PHASE 4: DELIVERY ==========
-- Full-flow and permission tests with mocked APIs
-- Error handling, logging, seed data, backup guide
-- README, Render and Vercel guides, updated image.svg
+- Full-flow and permission tests, error handling, logging
+- Seed data, Neon backup guide, README with local setup (.venv, migrate)
+- Render and Vercel guides, updated image.svg
 - Remove outdated claims in docs (React, DRF, JWT, LLaMA)
 
 ========== PHASE 5: RELEASE ==========
@@ -67,4 +55,4 @@ Run all tests, check --deploy, fresh database migrate and a secret scan.
 List Render and Vercel variable names (no values) and a manual test checklist.
 Wait for "merge", then merge completion into main and push.
 
-Start with Phase 1.
+Start with Phase 2.

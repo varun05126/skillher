@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 1 — Full QA and Fix (Completed on `completion` branch)
-- **Current Task:** Phase 1 complete; awaiting user approval to start Phase 2 (Security)
-- **Next Step:** Upon user approval, begin **Phase 2: Security** on `completion` branch
-- **Stopped At:** End of Phase 1 (Full QA and Fix) on branch `completion` (42/42 tests passing)
+- **Current Phase:** Phase 2 — Security (Completed on `completion` branch)
+- **Current Task:** Phase 2 complete; awaiting user approval to start Phase 3 (Load and Scalability)
+- **Next Step:** Upon user approval, begin **Phase 3: Load and Scalability** on `completion` branch
+- **Stopped At:** End of Phase 2 (Security) on branch `completion` (47/47 tests passing)
 
 ---
 
@@ -54,12 +54,12 @@
 - [x] `EMAIL_VERIFICATION_REQUIRED` env flag (default `True`)
 
 ### Phase 5: Security
-- [ ] Password hashing with Django defaults and validators
-- [ ] `HttpOnly`, `Secure`, `SameSite` session & CSRF cookies with expiry, HTTPS headers, `SECURE_PROXY_SSL_HEADER`
-- [ ] Owner checks on every user record
-- [ ] SQL injection & XSS protection (no unsafe HTML rendering of AI/API text; URL scheme validation)
-- [ ] Shared cache/DB-backed rate limits across workers: login, password reset, AI generation (1 per 2 min per user)
-- [ ] PII scrubbing: never send name or email to Groq
+- [x] Password hashing with Django defaults and validators
+- [x] `HttpOnly`, `Secure`, `SameSite` session & CSRF cookies with expiry, HSTS (`3600s` short duration first), HTTPS headers, `SECURE_PROXY_SSL_HEADER`
+- [x] Owner checks on every user record (tested with two users)
+- [x] SQL injection & XSS protection (no unsafe HTML rendering of AI/API text; URL scheme validation)
+- [x] Shared DB-backed rate limits across workers: login, registration, resend, password reset (`RequestRateLimit`), and AI generation (`AIRateLimit`, 1 per 2 min per user)
+- [x] PII scrubbing: never send name or email to Groq; hardened `email-relay/api/send.js`
 
 ### Phase 6: Load and Scalability
 - [ ] Stateless app; tune Gunicorn workers, threads, and timeout for Render plan
@@ -79,6 +79,11 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 2: Security (branch `completion`)**
+  - Replaced `MASTER_PROMPT.md` and configured `herascend/settings.py` with `SECURE_HSTS_SECONDS=3600`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_CONTENT_TYPE_NOSNIFF`, `SECURE_REFERRER_POLICY`, `SESSION_COOKIE_HTTPONLY`/`SAMESITE`/`AGE`, and `CSRF_COOKIE_HTTPONLY`/`SAMESITE`.
+  - Added `RequestRateLimit` model + admin + migration `0010` and `core/services/rate_limit.py`, wiring shared cross-worker rate limits into `HerAscendLoginView`, `RegisterView`, `resend_verification`, and `HerAscendPasswordResetView`.
+  - Hardened `email-relay/api/send.js` (`X-Content-Type-Options`, `Cache-Control: no-store`, CRLF header injection rejection), `filter_allowed_links` (http/https scheme check), and `SameSite=Lax` on theme cookies.
+  - Added 5 tests in `Phase2SecurityTests` (HSTS/deploy check, two-user isolation across all routes, XSS & URL scheme safety, shared rate limits, email relay hardening); all 47 tests pass and secret scan is clean.
 - **2026-12-12 — Phase 1: Full QA and Fix (branch `completion`)**
   - Replaced `MASTER_PROMPT.md` and ran full QA route/admin/edge-case probe on an isolated temporary SQLite test DB.
   - Fixed 7 discovered bugs: invalid `?batch=` UUID 500 crash (`core/views.py`), missing `.textarea` & `select option` dark mode CSS (`base.html`), `pageshow` `bfcache` disabled-button reset (`base.html`), hardcoded `bg-white/50` in dark mode (`home.html`), integer/string choice persistence on error (`assessment.html`), and empty-search state (`recommendations.html`).

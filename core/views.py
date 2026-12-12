@@ -11,7 +11,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.views import PasswordResetView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -51,6 +51,7 @@ from .services.ai_analysis import (
     generate_roadmap_batch,
     record_ai_rate_limit,
 )
+from .services.rate_limit import check_shared_rate_limit
 from .services.resources import fetch_skill_india_resources, retrieve_learning_resources
 
 logger = logging.getLogger(__name__)
@@ -150,6 +151,10 @@ class RegisterView(View):
     def post(self, request):
         if request.user.is_authenticated:
             return redirect('dashboard')
+        allowed, retry_after = check_shared_rate_limit(request, 'register', max_attempts=5, window_seconds=600)
+        if not allowed:
+            messages.error(request, f'Too many registration attempts. Please try again in {retry_after} seconds.')
+            return render(request, self.template_name, {'form': BootstrapUserCreationForm()}, status=429)
         form = BootstrapUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
@@ -198,6 +203,10 @@ def verify_email(request, uidb64, token):
 def resend_verification(request):
     """Allow an unverified user to request a fresh verification email."""
     if request.method == 'POST':
+        allowed, retry_after = check_shared_rate_limit(request, 'resend_verification', max_attempts=5, window_seconds=600)
+        if not allowed:
+            messages.error(request, f'Too many verification requests. Please try again in {retry_after} seconds.')
+            return render(request, 'resend_verification.html', {'form': ResendVerificationForm()}, status=429)
         if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) or not is_email_configured():
             messages.error(request, 'Email verification is currently unavailable.')
             return redirect('login')
@@ -781,6 +790,20 @@ def toggle_bookmark(request):
     return redirect('resources')
 
 
+class HerAscendLoginView(LoginView):
+    """Login view protected by a shared cross-worker rate limit."""
+
+    template_name = 'login.html'
+    form_class = BootstrapAuthenticationForm
+
+    def post(self, request, *args, **kwargs):
+        allowed, retry_after = check_shared_rate_limit(request, 'login', max_attempts=10, window_seconds=300)
+        if not allowed:
+            messages.error(request, f'Too many login attempts. Please try again in {retry_after} seconds.')
+            return render(request, self.template_name, {'form': self.get_form()}, status=429)
+        return super().post(request, *args, **kwargs)
+
+
 class HerAscendPasswordResetView(PasswordResetView):
     """Password reset view that reports when email delivery is unavailable."""
 
@@ -798,6 +821,15 @@ class HerAscendPasswordResetView(PasswordResetView):
         return ctx
 
     def post(self, request, *args, **kwargs):
+        allowed, retry_after = check_shared_rate_limit(request, 'password_reset', max_attempts=5, window_seconds=600)
+        if not allowed:
+            messages.error(request, f'Too many password reset requests. Please try again in {retry_after} seconds.')
+            return render(
+                request,
+                self.template_name,
+                {'form': self.get_form(), 'email_available': self._email_available()},
+                status=429,
+            )
         if not self._email_available():
             messages.error(request, 'Password reset via email is currently unavailable.')
             return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})
@@ -870,6 +902,20 @@ def toggle_watched_video(request):
     return redirect('resources')
 
 
+class HerAscendLoginView(LoginView):
+    """Login view protected by a shared cross-worker rate limit."""
+
+    template_name = 'login.html'
+    form_class = BootstrapAuthenticationForm
+
+    def post(self, request, *args, **kwargs):
+        allowed, retry_after = check_shared_rate_limit(request, 'login', max_attempts=10, window_seconds=300)
+        if not allowed:
+            messages.error(request, f'Too many login attempts. Please try again in {retry_after} seconds.')
+            return render(request, self.template_name, {'form': self.get_form()}, status=429)
+        return super().post(request, *args, **kwargs)
+
+
 class HerAscendPasswordResetView(PasswordResetView):
     """Password reset view that reports when email delivery is unavailable."""
 
@@ -887,6 +933,15 @@ class HerAscendPasswordResetView(PasswordResetView):
         return ctx
 
     def post(self, request, *args, **kwargs):
+        allowed, retry_after = check_shared_rate_limit(request, 'password_reset', max_attempts=5, window_seconds=600)
+        if not allowed:
+            messages.error(request, f'Too many password reset requests. Please try again in {retry_after} seconds.')
+            return render(
+                request,
+                self.template_name,
+                {'form': self.get_form(), 'email_available': self._email_available()},
+                status=429,
+            )
         if not self._email_available():
             messages.error(request, 'Password reset via email is currently unavailable.')
             return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})

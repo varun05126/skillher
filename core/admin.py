@@ -6,6 +6,7 @@ from .models import (
     LearningRoadmap,
     Profile,
     Recommendation,
+    RequestRateLimit,
     ResourceCache,
     RoadmapWeek,
     SkillAssessment,
@@ -77,6 +78,13 @@ class WatchedVideoAdmin(admin.ModelAdmin):
     list_filter = ('watched_at',)
     search_fields = ('user__username', 'title', 'channel', 'url')
     readonly_fields = ('watched_at',)
+
+
+@admin.register(RequestRateLimit)
+class RequestRateLimitAdmin(admin.ModelAdmin):
+    list_display = ('key', 'attempts', 'window_started_at', 'updated_at')
+    search_fields = ('key',)
+    readonly_fields = ('updated_at',)
 
 
 @admin.register(ResourceCache)

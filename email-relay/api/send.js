@@ -16,6 +16,9 @@ function timingSafeMatch(provided, expected) {
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -52,10 +55,10 @@ module.exports = async function handler(req, res) {
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const html = typeof body.html === 'string' ? body.html.trim() : '';
 
-  if (!to || to.length > 254 || !EMAIL_REGEX.test(to)) {
+  if (!to || to.length > 254 || /[\r\n]/.test(to) || !EMAIL_REGEX.test(to)) {
     return res.status(400).json({ error: 'Invalid recipient email address' });
   }
-  if (!subject || subject.length > 200) {
+  if (!subject || subject.length > 200 || /[\r\n]/.test(subject)) {
     return res.status(400).json({ error: 'Subject is required and must be at most 200 characters' });
   }
   if (!text || text.length > 20000) {

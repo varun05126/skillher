@@ -125,14 +125,14 @@ def build_ai_context(profile, latest_assessment, all_assessments, resources):
 
 
 def filter_allowed_links(candidate_links, allowed_links):
-    """Keep only URLs present in the retrieved allowed_links set."""
+    """Keep only https/http URLs present in the retrieved allowed_links set."""
     if not isinstance(candidate_links, list):
         return []
     allowed_set = set(allowed_links or [])
     cleaned = []
     for raw in candidate_links:
         url = str(raw or '').strip()
-        if url in allowed_set and url not in cleaned:
+        if (url.startswith('https://') or url.startswith('http://')) and url in allowed_set and url not in cleaned:
             cleaned.append(url)
     return cleaned
 

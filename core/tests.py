@@ -1178,3 +1178,122 @@ class Phase1QARegressionTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, '<option value="2" selected>')
         self.assertContains(resp, '<option value="4" selected>')
+
+
+@override_settings(
+    SECURE_SSL_REDIRECT=False,
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+)
+class Phase2SecurityTests(TestCase):
+    def setUp(self):
+        self.user_a = User.objects.create_user(username='sec_user_a', email='seca@example.com', password='StrongPass123!')
+        self.user_b = User.objects.create_user(username='sec_user_b', email='secb@example.com', password='StrongPass123!')
+        Profile.objects.create(user=self.user_a, education='BTech', interests='Python', career_goal='Dev', experience_level='beginner', email_verified=True)
+        Profile.objects.create(user=self.user_b, education='BSc', interests='Design', career_goal='UX', experience_level='beginner', email_verified=True)
+
+    def test_production_security_headers_and_zero_deploy_warnings(self):
+        env_prod = os.environ.copy()
+        env_prod['DEBUG'] = 'False'
+        env_prod['SECRET_KEY'] = 'prod-secret-key-at-least-50-characters-long-for-testing-12345'
+        env_prod['DATABASE_URL'] = 'postgres://user:pass@localhost:5432/herascend'
+        env_prod['EMAIL_RELAY_URL'] = 'https://relay.example.vercel.app/api/send'
+        env_prod['EMAIL_RELAY_SECRET'] = 'test-relay-secret'
+        res = subprocess.run(
+            [sys.executable, 'manage.py', 'check', '--deploy'],
+            env=env_prod,
+            capture_output=True,
+            text=True,
+            cwd=settings.BASE_DIR,
+        )
+        combined = res.stdout + res.stderr
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn('security.W004', combined)
+        self.assertNotIn('security.W009', combined)
+        self.assertNotIn('staticfiles.W004', combined)
+
+        res_vals = subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                'import herascend.settings as s; print(s.SECURE_HSTS_SECONDS, s.SESSION_COOKIE_HTTPONLY, s.CSRF_COOKIE_HTTPONLY, s.SESSION_COOKIE_SAMESITE, s.SECURE_CONTENT_TYPE_NOSNIFF)',
+            ],
+            env=env_prod,
+            capture_output=True,
+            text=True,
+            cwd=settings.BASE_DIR,
+        )
+        self.assertEqual(res_vals.stdout.strip(), '3600 True True Lax True')
+
+    def test_two_user_owner_isolation_across_all_routes(self):
+        assess_a = SkillAssessment.objects.create(user=self.user_a, skill_name='SecretSkillA', self_rated_level='beginner', proficiency=50)
+        rec_a = Recommendation.objects.create(user=self.user_a, title='Current Skills', description='SecretRecA', source='groq_analysis')
+        rm_a = LearningRoadmap.objects.create(user=self.user_a, title='SecretRoadmapA', final_goal='Dev')
+        week_a = RoadmapWeek.objects.create(roadmap=rm_a, week_number=1, title='SecretWeekA', description='Desc')
+        cg_a = CareerGuidance.objects.create(user=self.user_a, summary='SecretGuidanceA')
+        Bookmark.objects.create(user=self.user_a, title='SecretBookmarkA', url='https://example.com/a', source='other')
+        WatchedVideo.objects.create(user=self.user_a, title='SecretVideoA', url='https://www.youtube.com/watch?v=a')
+
+        self.client.force_login(self.user_b)
+        self.assertEqual(self.client.get(reverse('assessment_edit', kwargs={'assessment_id': assess_a.id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('assessment_delete', kwargs={'assessment_id': assess_a.id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('delete_recommendation_batch', kwargs={'batch_id': rec_a.batch_id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('delete_roadmap', kwargs={'roadmap_id': rm_a.id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('toggle_roadmap_week', kwargs={'week_id': week_a.id})).status_code, 404)
+
+        self.assertNotContains(self.client.get(reverse('recommendations'), {'batch': str(rec_a.batch_id)}), 'SecretRecA')
+        self.assertNotContains(self.client.get(reverse('roadmap'), {'roadmap': rm_a.id}), 'SecretRoadmapA')
+        self.assertNotContains(self.client.get(reverse('career_guidance'), {'guidance': cg_a.id}), 'SecretGuidanceA')
+        self.assertNotContains(self.client.get(reverse('assessment_history')), 'SecretSkillA')
+        self.assertNotContains(self.client.get(reverse('bookmarks')), 'SecretBookmarkA')
+        self.assertNotContains(self.client.get(reverse('bookmarks')), 'SecretVideoA')
+
+    def test_xss_escaping_and_unsafe_url_rejection(self):
+        Recommendation.objects.create(
+            user=self.user_a,
+            title='Current Skills',
+            description='<script>alert("xss")</script>',
+            source='groq_analysis',
+        )
+        self.client.force_login(self.user_a)
+        resp = self.client.get(reverse('recommendations'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, '<script>alert("xss")</script>')
+        self.assertContains(resp, '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;')
+
+        self.assertEqual(
+            filter_allowed_links(['javascript:alert(1)', 'https://ok.example.com'], ['javascript:alert(1)', 'https://ok.example.com']),
+            ['https://ok.example.com'],
+        )
+
+    def test_shared_rate_limits_on_login_register_resend_and_reset(self):
+        # Login: 10 allowed, 11th returns 429
+        for _ in range(10):
+            r = self.client.post(reverse('login'), {'username': 'nope', 'password': 'bad'})
+            self.assertEqual(r.status_code, 200)
+        r_blocked = self.client.post(reverse('login'), {'username': 'nope', 'password': 'bad'})
+        self.assertEqual(r_blocked.status_code, 429)
+        self.assertContains(r_blocked, 'Too many login attempts', status_code=429)
+
+        # Register: 5 allowed, 6th returns 429
+        for _ in range(5):
+            r = self.client.post(reverse('register'), {'username': '', 'email': 'bad'})
+            self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.client.post(reverse('register'), {'username': '', 'email': 'bad'}).status_code, 429)
+
+        # Resend verification: 5 allowed, 6th returns 429
+        for _ in range(5):
+            r = self.client.post(reverse('resend_verification'), {'email': 'nobody@example.com'})
+            self.assertIn(r.status_code, (200, 302))
+        self.assertEqual(self.client.post(reverse('resend_verification'), {'email': 'nobody@example.com'}).status_code, 429)
+
+        # Password reset: 5 allowed, 6th returns 429
+        for _ in range(5):
+            r = self.client.post(reverse('password_reset'), {'email': 'nobody@example.com'})
+            self.assertIn(r.status_code, (200, 302))
+        self.assertEqual(self.client.post(reverse('password_reset'), {'email': 'nobody@example.com'}).status_code, 429)
+
+    def test_email_relay_script_hardening(self):
+        js = (settings.BASE_DIR / 'email-relay' / 'api' / 'send.js').read_text(encoding='utf-8')
+        self.assertIn('X-Content-Type-Options', js)
+        self.assertIn('timingSafeEqual', js)
+        self.assertIn('[\\r\\n]', js)

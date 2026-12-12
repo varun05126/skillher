@@ -208,6 +208,18 @@ class WatchedVideo(models.Model):
         return f"{self.user.username} watched {self.title}"
 
 
+class RequestRateLimit(models.Model):
+    """Shared cross-worker rate limit state for auth endpoints (login, register, resend, reset)."""
+
+    key = models.CharField(max_length=128, unique=True)
+    attempts = models.PositiveIntegerField(default=0)
+    window_started_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.key} ({self.attempts})"
+
+
 class ResourceCache(models.Model):
     """Database cache for public YouTube and Wikipedia query results."""
 
