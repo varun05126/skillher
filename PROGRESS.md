@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 3 — Load and Scalability (Code complete on `completion`; awaiting user approval to install Locust for local 10/50/100 load tests)
-- **Current Task:** Pre-Phase 3 proxy/admin-login security fixes + Phase 3 Gunicorn, `/health/`, Neon connection reuse, DB indexes, and `locustfile.py` complete
-- **Next Step:** Upon user approval to install `locust`, run 10/50/100-user local load tests (against local SQLite + mocked APIs) and record real p95 & error rates; otherwise proceed to Phase 4 (Delivery)
-- **Stopped At:** End of Phase 3 code & tests on branch `completion` (52/52 tests passing; Locust not yet installed)
+- **Current Phase:** Phase 1 — Login and accounts (Verified complete on `completion`)
+- **Current Task:** Verified registration, email verification, resend verification, login by username or email, POST logout, password reset, and clear messages for unverified accounts & failed email delivery (52/52 tests passing)
+- **Next Step:** Phase 2 — Rate limits (verify client IP behind Render proxy, forged header protection, user isolation, and `/admin/login/` protection)
+- **Stopped At:** End of Phase 1 on branch `completion` (52/52 tests passing; secret scan clean; awaiting user review before Phase 2)
 
 ---
 
