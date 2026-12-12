@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Resources - HerAscend{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto p-6 mt-8 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-[var(--text-primary)]">Learning Resources</h1>
+            <p class="text-[var(--text-secondary)]">Curated YouTube tutorials, Wikipedia summaries, and verified NSDC / Skill India portals ({{ total_count }} results)</p>
+        </div>
+        <a href="{% url 'bookmarks' %}" class="button-secondary px-4 py-2">View Bookmarks</a>
+    </div>
+
+    <form method="get" action="{% url 'resources' %}" class="card flex flex-wrap gap-3 items-center">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search topic, skill, or portal..." class="input flex-1 min-w-[200px]">
+        <select name="source" class="select w-auto min-w-[170px]">
+            <option value="all" {% if source_filter == 'all' %}selected{% endif %}>All Sources</option>
+            <option value="youtube" {% if source_filter == 'youtube' %}selected{% endif %}>YouTube</option>
+            <option value="wikipedia" {% if source_filter == 'wikipedia' %}selected{% endif %}>Wikipedia</option>
+            <option value="nsdc" {% if source_filter == 'nsdc' %}selected{% endif %}>NSDC / Skill India</option>
+        </select>
+        <button type="submit" class="button-primary px-4 py-2">Search</button>
+        {% if query or source_filter != 'all' %}
+            <a href="{% url 'resources' %}" class="button-secondary px-4 py-2">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if page_obj.object_list %}
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {% for item in page_obj %}
+                <div class="card flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-semibold px-2 py-1 rounded border border-[var(--border)] text-[var(--accent)]">{{ item.source_label }}</span>
+                            {% if item.last_verified %}
+                                <span class="text-xs text-[var(--text-secondary)]">Verified {{ item.last_verified }}</span>
+                            {% endif %}
+                        </div>
+                        {% if item.thumbnail %}
+                            <img src="{{ item.thumbnail }}" alt="{{ item.title }}" loading="lazy" class="w-full h-36 object-cover rounded mb-3">
+                        {% endif %}
+                        <h2 class="text-lg font-bold text-[var(--text-primary)] mb-1">{{ item.title }}</h2>
+                        {% if item.subtitle %}
+                            <p class="text-xs text-[var(--text-secondary)] mb-2">{{ item.subtitle }}</p>
+                        {% endif %}
+                        {% if item.description %}
+                            <p class="text-sm text-[var(--text-secondary)]">{{ item.description|truncatechars:160 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+                        <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="button-primary w-full text-center block py-2 text-sm">
+                            Open Resource →
+                        </a>
+                        <div class="flex gap-2">
+                            <form method="post" action="{% url 'toggle_bookmark' %}" class="flex-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="url" value="{{ item.url }}">
+                                <input type="hidden" name="title" value="{{ item.title }}">
+                                <input type="hidden" name="source" value="{{ item.source }}">
+                                <input type="hidden" name="description" value="{{ item.description }}">
+                                <input type="hidden" name="thumbnail" value="{{ item.thumbnail }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="button-secondary w-full py-1.5 text-xs">
+                                    {% if item.is_bookmarked %}Bookmarked ★{% else %}Bookmark ☆{% endif %}
+                                </button>
+                            </form>
+                            {% if item.source == 'youtube' %}
+                                <form method="post" action="{% url 'toggle_watched_video' %}" class="flex-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="url" value="{{ item.url }}">
+                                    <input type="hidden" name="title" value="{{ item.title }}">
+                                    <input type="hidden" name="channel" value="{{ item.subtitle }}">
+                                    <input type="hidden" name="thumbnail" value="{{ item.thumbnail }}">
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="button-secondary w-full py-1.5 text-xs">
+                                        {% if item.is_watched %}Watched ✓{% else %}Mark Watched{% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+            <div class="flex justify-center items-center gap-3 pt-2">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&source={{ source_filter|urlencode }}" class="button-secondary px-3 py-1 text-sm">Previous</a>
+                {% endif %}
+                <span class="text-sm text-[var(--text-secondary)]">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&source={{ source_filter|urlencode }}" class="button-secondary px-3 py-1 text-sm">Next</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="card text-center py-10">
+            <p class="text-[var(--text-secondary)]">No resources found matching your search.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

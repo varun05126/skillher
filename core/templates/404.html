@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Page Not Found - SkillHer{% endblock %}
+{% block title %}Page Not Found - HerAscend{% endblock %}
 
 {% block content %}
 <div class="min-h-screen flex flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
@@ -10,7 +10,7 @@
         <p class="text-[var(--text-secondary)] mb-6">
             We’re sorry, but the page you were looking for doesn’t exist.
         </p>
-        <a href="{% url 'dashboard' %}" class="button-primary px-6 py-3">
+        <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="button-primary px-6 py-3">
             Go Home
         </a>
     </div>

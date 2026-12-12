@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Profile - SkillHer{% endblock %}
+{% block title %}Profile - HerAscend{% endblock %}
 
 {% block content %}
 <div class="card max-w-md mx-auto p-6 mt-10">
@@ -13,11 +13,47 @@
     <form method="post" action="{% url 'profile' %}">
         {% csrf_token %}
         <div class="mb-4">
+            <label for="{{ form.education.id_for_label }}" class="block mb-2 font-medium text-[var(--text-primary)]">
+                {{ form.education.label }}
+            </label>
+            <div class="relative">
+                <input type="text" name="education" id="{{ form.education.id_for_label }}" class="input w-full px-4 py-2 border border-[var(--border)] rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" value="{{ form.education.value|default_if_none:'' }}" placeholder="e.g., Bachelor's in Computer Science, High School, Bootcamp" list="education-suggestions" required>
+                {% if form.education.errors %}
+                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--error)]">⚠️</span>
+                {% endif %}
+            </div>
+            {% if form.education.errors %}
+                <p class="mt-1 text-sm text-[var(--error)]">{{ form.education.errors|first }}</p>
+            {% endif %}
+            <datalist id="education-suggestions">
+                <option value="High School / Secondary">
+                <option value="Diploma / ITI / Vocational">
+                <option value="Bachelor's Degree">
+                <option value="Master's Degree">
+                <option value="PhD / Doctorate">
+                <option value="Bootcamp / Self-Taught">
+            </datalist>
+        </div>
+        <div class="mb-4">
+            <label for="{{ form.interests.id_for_label }}" class="block mb-2 font-medium text-[var(--text-primary)]">
+                {{ form.interests.label }}
+            </label>
+            <div class="relative">
+                <textarea name="interests" id="{{ form.interests.id_for_label }}" class="textarea w-full px-4 py-2 border border-[var(--border)] rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" rows="3" placeholder="e.g., Web Development, Data Science, UI/UX Design, Leadership" required>{{ form.interests.value|default_if_none:'' }}</textarea>
+                {% if form.interests.errors %}
+                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--error)]">⚠️</span>
+                {% endif %}
+            </div>
+            {% if form.interests.errors %}
+                <p class="mt-1 text-sm text-[var(--error)]">{{ form.interests.errors|first }}</p>
+            {% endif %}
+        </div>
+        <div class="mb-4">
             <label for="{{ form.bio.id_for_label }}" class="block mb-2 font-medium text-[var(--text-primary)]">
                 {{ form.bio.label }}
             </label>
             <div class="relative">
-                <textarea name="bio" id="{{ form.bio.id_for_label }}" class="textarea w-full px-4 py-2 border border-[var(--var(--border)) rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" rows="4">{{ form.bio.value|default_if_none:'' }}</textarea>
+                <textarea name="bio" id="{{ form.bio.id_for_label }}" class="textarea w-full px-4 py-2 border border-[var(--border)] rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" rows="4">{{ form.bio.value|default_if_none:'' }}</textarea>
                 {% if form.bio.errors %}
                     <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--error)]">⚠️</span>
                 {% endif %}

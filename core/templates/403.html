@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied - HerAscend{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div class="card p-10 text-center max-w-md w-full">
+        <h1 class="text-4xl font-bold mb-4 text-[var(--text-primary)]">403</h1>
+        <p class="text-xl mb-6 text-[var(--text-secondary)]">Access denied</p>
+        <p class="text-[var(--text-secondary)] mb-6">
+            You do not have permission to access this page.
+        </p>
+        <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="button-primary px-6 py-3 inline-block">
+            Go Home
+        </a>
+    </div>
+</div>
+{% endblock %}

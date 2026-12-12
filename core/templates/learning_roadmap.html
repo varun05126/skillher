@@ -1,115 +1,137 @@
 {% extends "base.html" %}
 
-{% block title %}Learning Roadmap - SkillHer{% endblock %}
+{% block title %}Learning Roadmap - HerAscend{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto p-6 mt-10">
     <h1 class="text-3xl font-bold mb-6 text-center text-[var(--text-primary)]">Your Learning Roadmap</h1>
-    <p class="text-center mb-8 text-[var(--text-secondary)]">A personalized path to achieve your career goals</p>
+    <p class="text-center mb-8 text-[var(--text-secondary)]">A personalized week-by-week path to achieve your career goals</p>
 
     {% if has_roadmap %}
-        <div class="mb-8">
-            <a href="{% url 'roadmap' %}"
-               class="button-primary inline-flex items-center px-4 py-2 mr-2 flex-wrap">
-                Refresh Roadmap
-            </a>
-            <a href="{% url 'assessment' %}"
-               class="button-secondary inline-flex items-center px-4 py-2 mr-2 flex-wrap">
-                Update Skills Assessment
-            </a>
-            <a href="{% url 'profile' %}"
-               class="button-secondary inline-flex items-center px-4 py-2 flex-wrap">
-                Update Career Goals
-            </a>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+                <form method="post" action="{% url 'roadmap' %}" class="inline" data-loading-form>
+                    {% csrf_token %}
+                    <button type="submit" class="button-primary inline-flex items-center px-4 py-2" data-loading-text="Generating roadmap...">
+                        Generate New Roadmap
+                    </button>
+                </form>
+                <a href="{% url 'assessment' %}" class="button-secondary inline-flex items-center px-4 py-2">
+                    Update Skills Assessment
+                </a>
+                <a href="{% url 'profile' %}" class="button-secondary inline-flex items-center px-4 py-2">
+                    Update Career Goals
+                </a>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                {% if roadmap_history|length > 1 %}
+                    <span class="text-[var(--text-secondary)]">History:</span>
+                    {% for item in roadmap_page %}
+                        <a href="?roadmap={{ item.id }}" class="px-2 py-1 rounded border border-[var(--border)] {% if item.id == roadmap.id %}font-semibold text-[var(--accent)]{% else %}text-[var(--text-secondary)]{% endif %}">
+                            {{ item.created_at|date:"M d, H:i" }}
+                        </a>
+                    {% endfor %}
+                {% endif %}
+                <form method="post" action="{% url 'delete_roadmap' roadmap.id %}" onsubmit="return confirm('Delete this roadmap?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-2 py-1 rounded border border-[var(--error)] text-[var(--error)]">Delete Roadmap</button>
+                </form>
+            </div>
         </div>
 
-        <!-- Roadmap Header -->
+        <!-- Roadmap Header & Progress -->
         <div class="card mb-8">
-            <div class="p-6">
-                <h2 class="text-2xl font-bold mb-4 text-[var(--text-primary)]">{{ roadmap.title }}</h2>
-                <p class="text-[var(--text-secondary)] mb-4">{{ roadmap.final_goal }}</p>
-                {% if roadmap.total_duration %}
-                    <p class="text-[var(--text-secondary)] font-medium">Estimated completion: {{ roadmap.total_duration }}</p>
-                {% endif %}
+            <div class="p-2">
+                <div class="flex flex-wrap justify-between items-start gap-4 mb-3">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[var(--text-primary)]">{{ roadmap.title }}</h2>
+                        <p class="text-[var(--text-secondary)] mt-1">{{ roadmap.final_goal }}</p>
+                    </div>
+                    {% if roadmap.total_duration %}
+                        <span class="text-sm font-medium text-[var(--accent)]">Estimated: {{ roadmap.total_duration }}</span>
+                    {% endif %}
+                </div>
+                <div class="mt-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-[var(--text-secondary)]">Completion Progress</span>
+                        <span class="font-semibold text-[var(--accent)]">{{ completion_percentage }}%</span>
+                    </div>
+                    <div class="w-full bg-[var(--border)] rounded-full h-2.5">
+                        <div class="bg-[var(--gradient-start)] h-2.5 rounded-full transition-all duration-750" style="width: {{ completion_percentage }}%"></div>
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- Roadmap Timeline -->
-        <div class="relative">
+        <div class="relative mb-8">
             <div class="absolute inset-0 w-0.5 bg-[var(--gradient-start)]/20"></div>
 
-            {% for step in roadmap.steps %}
-                <div class="relative mb-12 last:mb-0">
-                    <!-- Timeline Marker -->
-                    <div class="absolute -left-2.5 top-3 w-5 h-5 rounded-full bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">
-                        {{ forloop.counter }}
+            {% for week in weeks %}
+                <div class="relative mb-8 last:mb-0">
+                    <div class="absolute -left-2.5 top-3 w-5 h-5 rounded-full {% if week.is_completed %}bg-[var(--success)]{% else %}bg-[var(--accent)]{% endif %} flex items-center justify-center text-white text-xs font-bold">
+                        {% if week.is_completed %}✓{% else %}{{ week.week_number }}{% endif %}
                     </div>
 
-                    <!-- Step Content -->
-                    <div class="ml-8 bg-white rounded-lg shadow-md p-6">
-                        <div class="flex items-start space-x-4">
-                            <div class="flex-shrink-0 w-10 h-10 bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center rounded-full">
-                                📚
-                            </div>
+                    <div class="ml-8 card p-6">
+                        <div class="flex flex-wrap items-start justify-between gap-4">
                             <div class="flex-1">
-                                <h3 class="text-xl font-semibold mb-2 text-[var(--text-primary)]">{{ step.title }}</h3>
-                                <p class="text-[var(--text-secondary)] mb-4">{{ step.description }}</p>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">Week {{ week.week_number }}</span>
+                                <h3 class="text-xl font-semibold mb-2 text-[var(--text-primary)]">{{ week.title }}</h3>
+                                <p class="text-[var(--text-secondary)] mb-4">{{ week.description }}</p>
 
-                                <div class="space-y-2">
-                                    <div class="flex items-start">
-                                        <span class="flex-shrink-0 text-[var(--text-secondary)] mr-2">⏱️</span>
-                                        <span class="text-[var(--text-secondary)]">Estimated time: <strong>{{ step.estimated_time }}</strong></span>
-                                    </div>
+                                {% if week.estimated_time %}
+                                    <p class="text-sm text-[var(--text-secondary)] mb-2">
+                                        ⏱️ Estimated time: <strong>{{ week.estimated_time }}</strong>
+                                    </p>
+                                {% endif %}
 
-                                    <div class="flex items-start mt-2">
-                                        <span class="flex-shrink-0 text-[var(--text-secondary)] mr-2">📚</span>
-                                        <span class="text-[var(--text-secondary)]">
-                                            Suggested resources:
-                                            {% for resource in step.resources %}
-                                                {{ resource }}{% if not forloop.last %}, {% endif %}
+                                {% if week.resources %}
+                                    <div class="mt-3 space-y-1">
+                                        <p class="text-sm font-medium text-[var(--text-primary)]">Verified Resources:</p>
+                                        <ul class="space-y-1 text-sm">
+                                            {% for res in week.resources %}
+                                                <li>
+                                                    <a href="{{ res.link }}" target="_blank" rel="noopener noreferrer" class="text-[var(--accent)] hover:text-[var(--accent-hover)] underline">
+                                                        [{{ res.source }}] {{ res.title }}
+                                                    </a>
+                                                </li>
                                             {% endfor %}
-                                        </span>
+                                        </ul>
                                     </div>
-                                </div>
+                                {% endif %}
                             </div>
+
+                            <form method="post" action="{% url 'toggle_roadmap_week' week.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="{% if week.is_completed %}button-secondary{% else %}button-primary{% endif %} px-4 py-2 text-sm">
+                                    {% if week.is_completed %}Completed ✓{% else %}Mark Complete{% endif %}
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
             {% endfor %}
         </div>
 
-        <!-- Progress Tracking -->
-        <div class="card">
-            <div class="p-6">
-                <h2 class="text-xl font-bold mb-4 text-[var(--text-primary)]">Track Your Progress</h2>
-                <p class="text-[var(--text-secondary)] mb-6">Mark off each step as you complete it to see your advancement toward {{ roadmap.final_goal }}.</p>
-
-                <div class="space-y-4">
-                    {% for step in roadmap.steps %}
-                        <div class="flex items-start space-x-4 p-4 bg-[var(--border)]/50 rounded-lg">
-                            <div class="flex-shrink-0 mt-1">
-                                <input type="checkbox" id="step-{{ forloop.counter }}" class="form-checkbox h-5 w-5 text-[var(--accent)]">
-                            </div>
-                            <div class="flex-1">
-                                <label for="step-{{ forloop.counter }}" class="block text-[var(--text-primary)] font-medium">{{ step.title }}</label>
-                                <p class="text-[var(--text-secondary)] text-sm mt-1">{{ step.estimated_time }}</p>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
     {% else %}
         <div class="card text-center py-12">
             <h2 class="text-2xl font-bold mb-4 text-[var(--text-primary)]">No Roadmap Yet</h2>
             <p class="text-[var(--text-secondary)] mb-6">
-                Complete a skill assessment to generate your personalized learning roadmap.
+                Complete a skill assessment to generate your personalized week-by-week learning roadmap.
             </p>
 
             <div class="space-y-4">
+                {% if latest_assessment %}
+                    <form method="post" action="{% url 'roadmap' %}" data-loading-form>
+                        {% csrf_token %}
+                        <button type="submit" class="button-primary w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center" data-loading-text="Generating roadmap...">
+                            Generate Learning Roadmap
+                        </button>
+                    </form>
+                {% endif %}
                 <a href="{% url 'assessment' %}"
-                   class="button-primary w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center">
+                   class="{% if latest_assessment %}button-secondary{% else %}button-primary{% endif %} w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center">
                     Take Skills Assessment
                 </a>
 
@@ -118,11 +140,6 @@
                     Set Career Goals
                 </a>
             </div>
-
-            <p class="mt-6 text-[var(--text-secondary)] text-sm">
-                Once you've completed your assessment, return here to generate a step-by-step learning plan
-                tailored to your current skills and career aspirations.
-            </p>
         </div>
     {% endif %}
 </div>

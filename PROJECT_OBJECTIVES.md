@@ -1,4 +1,4 @@
-# SkillHer – Project Objectives
+# HerAscend – Project Objectives
 
 ## Objective 1: Assess and Identify Skill Gaps
 
@@ -42,4 +42,4 @@ Create an accessible and supportive digital platform focused on empowering women
 
 # Project Title
 
-**SkillHer: AI-Powered Skill Development and Recommendation Platform for Women**
+**HerAscend: AI-Powered Skill Development and Recommendation Platform for Women**

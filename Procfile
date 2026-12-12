@@ -1,1 +1,1 @@
-web: gunicorn skillher.wsgi
+web: gunicorn herascend.wsgi

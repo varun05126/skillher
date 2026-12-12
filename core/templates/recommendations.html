@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Recommendations - SkillHer{% endblock %}
+{% block title %}Recommendations - HerAscend{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -71,12 +71,51 @@
     <p class="text-center mb-8 text-[var(--text-secondary)]">Personalized analysis of your skills and learning path</p>
 
     {% if has_analysis %}
-        <form method="post" action="{% url 'recommendations' %}">
+        <form method="post" action="{% url 'recommendations' %}" data-loading-form>
             {% csrf_token %}
-            <button type="submit" class="button-primary w-full text-center block py-2 mb-6">
+            <button type="submit" class="button-primary w-full text-center block py-2 mb-4" data-loading-text="Generating analysis...">
                 Refresh Analysis
             </button>
         </form>
+
+        <form method="get" action="{% url 'recommendations' %}" class="card mb-4 flex flex-wrap gap-2 items-center">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search recommendations..." class="input flex-1 min-w-[160px]">
+            <button type="submit" class="button-secondary px-3 py-2 text-sm">Search</button>
+            {% if query %}
+                <a href="{% url 'recommendations' %}" class="text-xs text-[var(--accent)]">Reset</a>
+            {% endif %}
+        </form>
+
+        {% if batches %}
+            <div class="card mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <p class="text-sm font-medium text-[var(--text-primary)]">Analysis History (Batches)</p>
+                    {% if selected_batch_id %}
+                        <form method="post" action="{% url 'delete_recommendation_batch' selected_batch_id %}" onsubmit="return confirm('Delete this recommendation batch?');">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs px-2 py-1 rounded border border-[var(--error)] text-[var(--error)]">Delete Current Batch</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    {% for b in batches_page %}
+                        <a href="?batch={{ b.batch_id }}&q={{ query|urlencode }}" class="text-xs px-3 py-1 rounded border border-[var(--border)] {% if b.batch_id == selected_batch_id %}font-semibold text-[var(--accent)]{% else %}text-[var(--text-secondary)]{% endif %}">
+                            {{ b.created_at|date:"M d, Y H:i" }}
+                        </a>
+                    {% endfor %}
+                </div>
+                {% if batches_page.has_other_pages %}
+                    <div class="flex gap-2 mt-3 text-xs">
+                        {% if batches_page.has_previous %}
+                            <a href="?page={{ batches_page.previous_page_number }}&q={{ query|urlencode }}" class="text-[var(--accent)]">← Newer</a>
+                        {% endif %}
+                        {% if batches_page.has_next %}
+                            <a href="?page={{ batches_page.next_page_number }}&q={{ query|urlencode }}" class="text-[var(--accent)]">Older →</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
 
         <!-- Skills Analysis Cards -->
         <div class="grid gap-6 mb-8">
@@ -138,7 +177,7 @@
                             <p class="text-3xl font-bold text-[var(--accent)]">{{ career_readiness_item.description }}</p>
                             <div class="w-full bg-[var(--border)] rounded-full h-2.5 mt-2">
                                 <div class="bg-[var(--gradient-start)] h-2.5 rounded-full transition-all duration-750"
-                                     style="width: {{ career_readiness_item.description|replace:'%':'|slice:%22:-1,%22-1%22|replace:'%22',''|replace:' ',''|int }}%"></div>
+                                     style="width: {{ career_readiness_pct }}%"></div>
                             </div>
                             <p class="text-sm text-[var(--text-secondary)]">Based on your assessment and goals</p>
                         </div>
@@ -163,6 +202,38 @@
             {% endif %}
         </div>
 
+        {% if resources_snapshot.youtube or resources_snapshot.wikipedia or resources_snapshot.nsdc %}
+            <div class="card mb-8">
+                <h2 class="text-xl font-bold mb-4 text-[var(--text-primary)]">Verified Learning Resources</h2>
+                <div class="space-y-4">
+                    {% for yt in resources_snapshot.youtube %}
+                        <a href="{{ yt.link }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                            {% if yt.thumbnail %}
+                                <img src="{{ yt.thumbnail }}" alt="{{ yt.title }}" loading="lazy" class="w-20 h-14 object-cover rounded shrink-0">
+                            {% endif %}
+                            <div>
+                                <p class="font-medium text-sm text-[var(--text-primary)]">{{ yt.title }}</p>
+                                <p class="text-xs text-[var(--text-secondary)]">YouTube • {{ yt.channel }}</p>
+                            </div>
+                        </a>
+                    {% endfor %}
+                    {% for wiki in resources_snapshot.wikipedia %}
+                        <a href="{{ wiki.link }}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                            <p class="font-medium text-sm text-[var(--text-primary)]">Wikipedia: {{ wiki.title }}</p>
+                            <p class="text-xs text-[var(--text-secondary)] mt-1">{{ wiki.summary }}</p>
+                        </a>
+                    {% endfor %}
+                    {% for nsdc in resources_snapshot.nsdc %}
+                        <a href="{{ nsdc.link }}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                            <p class="font-medium text-sm text-[var(--text-primary)]">{{ nsdc.title }} ({{ nsdc.organization }})</p>
+                            <p class="text-xs text-[var(--text-secondary)] mt-1">{{ nsdc.description }}</p>
+                            <p class="text-xs text-[var(--accent)] mt-1">Official Link • Last verified: {{ nsdc.last_verified }}</p>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
         <!-- Quick Actions -->
         <div class="space-y-4">
             <a href="{% url 'assessment' %}"
@@ -178,7 +249,7 @@
             </a>
 
             <a href="{% url 'profile' %}"
-               class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover-bg-[var(--border)]/50 transition-colors">
+               class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover:bg-[var(--border)]/50 transition-colors">
                 <div class="flex items-center gap-3">
                     <div class="text-2xl text-[var(--accent)]">👤</div>
                     <div>
@@ -193,9 +264,9 @@
     {% else %}
         <div class="card p-6 text-center">
             <p class="text-[var(--text-secondary)]">No skills analysis yet. Complete an assessment to get your personalized skills gap analysis.</p>
-            <form method="post" action="{% url 'recommendations' %}">
+            <form method="post" action="{% url 'recommendations' %}" data-loading-form>
                 {% csrf_token %}
-                <button type="submit" class="button-primary w-full py-2 mt-4">
+                <button type="submit" class="button-primary w-full py-2 mt-4" data-loading-text="Generating analysis...">
                     Generate Skills Analysis
                 </button>
             </form>

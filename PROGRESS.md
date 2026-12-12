@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 0 — Audit
-- **Current Task:** Phase 0 Audit complete; awaiting user approval to start Phase 1
-- **Next Step:** Upon user approval, begin **Phase 1: Rename to HerAscend** (Task 1.1: Rename Django project package `skillher/` → `herascend/` and update `manage.py`, `Procfile`, `build.sh`, `wsgi.py`, `asgi.py`, `settings.py`, `urls.py`, then Task 1.2: Rename brand references in templates, prompts, and docs)
-- **Stopped At:** End of Phase 0 Audit (awaiting approval before Phase 1)
+- **Current Phase:** Step A — Deploy Now (Completed & merged to `main`)
+- **Current Task:** Step A complete; waiting for user confirmation of Render/Vercel deploy before starting Step B (Security)
+- **Next Step:** Upon user confirmation of deploy, begin **Step B: Security** on `completion` branch
+- **Stopped At:** End of Step A (merged `completion` → `main` and pushed `main`)
 
 ---
 
@@ -17,39 +17,41 @@
 - [x] List all bugs and save `MASTER_PROMPT.md` and `PROGRESS.md`
 
 ### Phase 1: Rename to HerAscend
-- [ ] Rename Django package `skillher/` → `herascend/` (`settings.py`, `wsgi.py`, `asgi.py`, `urls.py`, `manage.py`, `Procfile`, `build.sh`) keeping `core` app and DB table names
-- [ ] Rename brand references in page titles, navbar, templates, AI prompts, and `.md` docs (noting Render/GitHub manual steps for user)
+- [x] Rename Django package `skillher/` → `herascend/` (`settings.py`, `wsgi.py`, `asgi.py`, `urls.py`, `manage.py`, `Procfile`, `build.sh` verified) keeping `core` app and `core_*` DB table names
+- [x] Rename brand references in page titles, navbar, templates, AI prompts, `image.svg`, and `.md` docs (Render/GitHub changes documented for user before merging to `main`)
 
 ### Phase 2: Fix
-- [ ] Remove `db.sqlite3` from Git tracking (`git rm --cached`) and keep ignored in `.gitignore` (after confirming test-only contents with user)
-- [ ] Fix `SECRET_KEY` (no fallback in production when `DEBUG=False`) and `DATABASE_URL` PostgreSQL configuration
-- [ ] Fix `logs/django.log` startup crash when `DEBUG=True`, default `DEBUG` / `SECURE_SSL_REDIRECT` local behavior, `LOGIN_URL`, and missing `static/` dir warning
-- [ ] Fix dark mode on `500.html` (and missing `403.html` / unauthenticated `404.html` link)
-- [ ] Fix existing broken routes/templates (`recommendations.html` `TemplateSyntaxError`, `learning_roadmap` `NoReverseMatch`, `LogoutView` POST form, `home.html` & `profile.html` broken HTML/classes) and handle AI/API errors gracefully without crashing
+- [x] Remove `db.sqlite3` from Git tracking (`git rm --cached`) and keep ignored in `.gitignore` (backed up to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`)
+- [x] Fix `SECRET_KEY` (no fallback in production when `DEBUG=False`) and `DATABASE_URL` PostgreSQL configuration
+- [x] Fix `logs/django.log` startup crash when `DEBUG=True`, load `.env` via `python-dotenv`, `LOGIN_URL`, `SECURE_PROXY_SSL_HEADER`, and `staticfiles.W004`
+- [x] Fix dark mode on `500.html`, `404.html` home link, and add `403.html`
+- [x] Fix broken routes/templates (`recommendations.html` `TemplateSyntaxError`, `learning_roadmap` `NoReverseMatch` & dark mode card & POST refresh, `LogoutView` POST form, `home.html`, `profile.html`, `assessment.html`, `login.html`, `dashboard.html`) and handle Groq API errors safely with regression tests
 
 ### Phase 3: Main Flow (End to End)
-- [ ] Step 1: Registration (name, unique email, password, email verification)
-- [ ] Step 2: Profile (education, interests, career goals, experience level) + skill assessment flow
-- [ ] Step 3: Server-side input validation (completeness, format checks, clear errors)
-- [ ] Step 4a: YouTube Data API service (title, thumbnail, channel, link, safeSearch=strict, caching, error handling)
-- [ ] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, caching, error handling)
-- [ ] Step 4c: NSDC / Skill India service (check official public API; if none, admin-managed model + seed data with official links and `last_verified` dates)
-- [ ] Step 5: Groq analysis service (`GROQ_MODEL` env var default `openai/gpt-oss-120b`, no retired Llama models, JSON schema validation, allow only retrieved links, no PII sent)
-- [ ] Step 6: Skill recommendations (top skills, reasons, skill gaps, DB persistence with `batch_id`)
-- [ ] Step 7: Learning roadmap (week-by-week DB model, attached retrieved resources, mark-as-complete)
-- [ ] Step 8: Career guidance (job roles, growth paths, SDG 4, 5, 8 links, AI disclaimer)
-- [ ] Step 9: Dashboard result display (skills, progress, resources, guidance)
+- [x] Step 1: Registration (name, unique email, password, email verification, console email backend locally, existing users not locked out)
+- [x] Step 2: Profile (education, interests, career goals, experience level) + skill assessment flow
+- [x] Step 3: Server-side input validation (completeness, format checks, clear errors)
+- [x] Step 4a: YouTube Data API service (title, thumbnail, channel, link, `safeSearch=strict`, DB caching, error handling)
+- [x] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, DB caching, real call verified)
+- [x] Step 4c: NSDC / Skill India service (confirmed no open public API; admin-managed `SkillIndiaResource` model + migration `0007` seeding 6 verified official links with `last_verified` dates)
+- [x] Step 5: Groq analysis (`GROQ_MODEL` default `openai/gpt-oss-120b`, no retired Llama models, JSON schema validation, allow only retrieved links, no PII sent)
+- [x] Step 6: Skill recommendations (top skills, reasons, skill gaps, DB persistence with `batch_id`, history preserved)
+- [x] Step 7: Learning roadmap (week-by-week DB model, attached retrieved resources, mark-as-complete, history preserved)
+- [x] Step 8: Career guidance (job roles, growth paths, SDG 4, 5, 8 links, AI disclaimer)
+- [x] Step 9: Dashboard result display (skills, roadmap progress, resources, guidance)
+- [x] Loading state & no-double-submit on generate buttons + cross-worker 1-per-2-min AI rate limit (`AIRateLimit`)
 
 ### Phase 4: Features and Pages
-- [ ] Pages & routes: home, register, login, forgot/reset password, profile, settings, assessment, assessment history, recommendations, roadmap, resources, bookmarks, career guidance, dashboard, privacy, 403, 404, 500
-- [ ] View, edit, and delete assessments (with owner checks)
-- [ ] History, delete, and regenerate recommendations and roadmaps (`batch_id`)
-- [ ] Bookmarks, watched videos, search, filter, pagination
-- [ ] Loading state on generate button & double-submit prevention
-- [ ] Change password and delete account (with confirmation)
-- [ ] Django admin registration for all models
-- [ ] Mobile hamburger menu in existing style + responsive pages
-- [ ] Loading, empty, success, and error states + basic accessibility (ARIA, focus, labels)
+- [x] Pages & routes: home, register, login, forgot/reset password, profile, settings, assessment, assessment history, recommendations, roadmap, resources, bookmarks, career guidance, dashboard, privacy, 403, 404, 500
+- [x] View, edit, and delete assessments (with owner checks)
+- [x] History, delete, and regenerate recommendations and roadmaps (`batch_id`)
+- [x] Bookmarks, watched videos, search, filter, pagination
+- [x] Loading state on generate button & double-submit prevention
+- [x] Change password and delete account (with confirmation)
+- [x] Django admin registration for all models
+- [x] Mobile hamburger menu in existing style + responsive pages
+- [x] Loading, empty, success, and error states + basic accessibility (ARIA, focus, labels)
+- [x] `EMAIL_VERIFICATION_REQUIRED` env flag (default `True`)
 
 ### Phase 5: Security
 - [ ] Password hashing with Django defaults and validators
@@ -77,6 +79,62 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Step A: Deploy Now (branch `completion` → merged to `main`)**
+  - Updated `core/views.py` (`RegisterView` & `resend_verification`) so failed email delivery when `EMAIL_VERIFICATION_REQUIRED=True` keeps the account unverified (`email_verified=False`), displays a clear error, and allows resend.
+  - Added `.vercel/` and `email-relay/.vercel/` to `.gitignore`; updated `Step1EmailRelayTests` in `core/tests.py`.
+  - Ran all 38 tests (`OK`), `manage.py check --deploy` (`1` warning: `security.W004` `SECURE_HSTS_SECONDS`, planned for Step B), fresh DB migration (`0001`–`0009`), and secret scan (`clean`).
+  - Merged `completion` into `main` (`--no-ff`) and pushed `main`.
+- **2026-12-12 — Remaining Work Step 1: Vercel Email Relay (branch `completion`)**
+  - Created `email-relay/` Vercel function (`package.json`, `api/send.js`) using Nodemailer + Gmail, enforcing `POST` only, constant-time `x-relay-secret` header check, strict JSON/email/length validation, and zero secret logging (`node --check` passed).
+  - Created `core/email_backend.py` (`RelayEmailBackend` with 10s HTTPS timeout and safe error handling, plus `is_email_configured()`).
+  - Updated `herascend/settings.py`, `.env.example`, `.gitignore`, `core/forms.py` (`HerAscendPasswordResetForm` + safe verification fallback), and `core/views.py` so unconfigured/failing email never locks users out or falsely claims an email was sent.
+  - Added 3 tests in `Step1EmailRelayTests`; all 38 tests pass.
+- **2026-12-12 — Phase 4B & Merge Prep (branch `completion`)**
+  - Added `EMAIL_VERIFICATION_REQUIRED` (default `True`), forgot/reset password (`HerAscendPasswordResetView` + templates), change password, `settings_view`, `delete_account` (password-verified), `privacy_view`, mobile hamburger menu, and accessibility landmarks/focus styles.
+  - Sanitized `.env.example` placeholders before push after catching real keys accidentally pasted there.
+  - Ran secret scan (`main..completion`), fresh DB migration (`0001`–`0009`), `manage.py check --deploy` (`1` warning: `security.W004` `SECURE_HSTS_SECONDS`, planned for Phase 5), and all 35 tests (`OK`).
+- **2026-12-12 — Phase 4A: CRUD, History, Resources, Bookmarks & Watched Videos (branch `completion`)**
+  - Added `Bookmark` and `WatchedVideo` models + admin + migration `0009`, assessment history/edit/delete, recommendation batch & roadmap delete, `/resources/`, `/bookmarks/`, search/filter/pagination, and strict owner checks.
+- **2026-12-12 — Pre-Phase 4: Rate-Limit Fix & Real E2E Verification (branch `completion`)**
+  - Split `check_and_consume_ai_rate_limit` into `check_ai_rate_limit` + `record_ai_rate_limit` so failed AI generations never consume the user's 2-minute cooldown and always preserve previous results.
+  - Added retry-after-failure assertion in `core/tests.py`; all 28 tests pass.
+  - Ran real end-to-end flow (Wikipedia, NSDC, Groq Recommendations, Groq Roadmap + week toggle, Groq Career Guidance, Dashboard) and verified all saved links are subsets of retrieved links (`YOUTUBE_API_KEY` not yet present in `.env`, so YouTube returned `0` fallback).
+- **2026-12-12 — Phase 3 Part C & Pending Checks (branch `completion`)**
+  - Added `CSRF_TRUSTED_ORIGINS` env parsing in `herascend/settings.py` and `.env.example`; verified `build.sh` (`collectstatic --no-input`, `migrate`, `createsuperuser --noinput || true`); added secret-safe YouTube error logging test.
+  - Added `batch_id` + `metadata` on `Recommendation`, plus `LearningRoadmap`, `RoadmapWeek`, `CareerGuidance`, and `AIRateLimit` models (`core/models.py`, `core/admin.py`, migration `0008`).
+  - Built `core/services/ai_analysis.py`: PII-free `build_ai_context`, retrieved-link allowlist validation (`filter_allowed_links`), `GROQ_MODEL` JSON calls, cross-worker `check_and_consume_ai_rate_limit` (1 per 2 min/user), and history-preserving generators for recommendations, week-by-week roadmaps, and career guidance (UN SDG 4, 5, 8 + AI disclaimer).
+  - Updated `core/views.py`, `core/urls.py`, `base.html` (`data-loading-form` no-double-submit + Career Guidance nav), `recommendations.html`, `learning_roadmap.html`, `career_guidance.html`, and `dashboard.html`.
+  - Added 4 tests in `Phase3PartCAIOutputTests` + pending-checks test; all 28 tests pass.
+- **2026-12-12 — Phase 3 Part B: Resource Retrieval & Production Email Logging (branch `completion`)**
+  - Confirmed NSDC / Skill India Digital Hub has no open unauthenticated public API; created `SkillIndiaResource` and `ResourceCache` models + migrations `0006` and `0007` seeding 6 verified official Government of India / NSDC portals.
+  - Built `core/services/resources.py` (`build_search_terms` with zero PII, `fetch_youtube_resources` with `safeSearch=strict` + 24h DB cache, `fetch_wikipedia_summary` with `HerAscend/1.0` `User-Agent` + 7d DB cache, `fetch_skill_india_resources`, and `retrieve_learning_resources` with timeouts, bounded retries, stale-cache fallback, and per-source fault isolation).
+  - Updated `herascend/settings.py` to log an explicit error if `EMAIL_HOST` is missing when `DEBUG=False` (never silently using console backend in production) and created `.env.example` with SMTP and API variables.
+  - Verified real Wikipedia API call (`Python (programming language)`); real YouTube call pending `YOUTUBE_API_KEY` in `.env`.
+  - Added 7 tests in `Phase3PartBResourceRetrievalTests`; all 23 tests pass.
+- **2026-12-12 — Phase 3 Part A: Registration & Profile (branch `completion`)**
+  - Added `education`, `interests`, and `email_verified` (`default=True` so existing users are not locked out) to `Profile` + migration `0005`.
+  - Configured console email backend locally (`EMAIL_HOST` SMTP in production) in `herascend/settings.py`.
+  - Updated `BootstrapUserCreationForm` (`full_name`, unique case-insensitive `email`), `BootstrapAuthenticationForm` (username or email login + `email_verified` check), `ProfileForm` (required `education`, `interests`, `career_goal`, `experience_level` + XSS angle-bracket checks), `SkillAssessmentForm`, and `ResendVerificationForm`.
+  - Added `verify_email` and `resend_verification` views/URLs, updated `register.html`, `login.html`, `profile.html`, and added `resend_verification.html`.
+  - Added 4 tests in `Phase3PartARegistrationProfileTests`; all 16 tests pass.
+- **2026-12-12 — Phase 1: Rename to HerAscend (branch `completion`)**
+  - Renamed Django project package `skillher/` → `herascend/` (`git mv`) and updated `manage.py`, `Procfile`, `herascend/settings.py`, `herascend/wsgi.py`, `herascend/asgi.py`, `herascend/urls.py`.
+  - Kept `core` app and `core_profile`, `core_skillassessment`, `core_recommendation` DB table names intact.
+  - Updated all 12 templates in `core/templates/`, AI system prompts in `core/views.py`, `image.svg`, and docs (`ABSTRACT.md`, `PROJECT_OBJECTIVES.md`, `enhancements.md`, `repo_status.md`, `LITERATURE_REVIEW_SKILLHER.md`).
+  - Added `test_herascend_rename_and_preserved_table_names` in `core/tests.py`; all 12 tests pass.
+- **2026-12-12 — Pre-Phase 1: GROQ_MODEL & Real Groq Verification (branch `completion`)**
+  - Replaced hardcoded `llama-3.3-70b-versatile` with `settings.GROQ_MODEL` (default `openai/gpt-oss-120b`), updated `max_completion_tokens`, added `_parse_groq_json`, and verified `.env` is ignored by Git.
+  - Verified one real Groq API call each for `recommendations` and `roadmap` using `.env` `GROQ_API_KEY`.
+  - Added `test_groq_model_default_and_fenced_json_parsing` in `core/tests.py`; all 11 tests pass.
+- **2026-12-12 — Phase 2: Fix (branch `completion`)**
+  - Restored `repo_status.md` (`git restore repo_status.md`).
+  - Backed up `db.sqlite3` to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`, untracked `db.sqlite3` (`git rm --cached`), kept `db.sqlite3` in `.gitignore`, added `.venv/` to `.gitignore`.
+  - Created `.venv` from `requirements.txt` + `python-dotenv==1.2.4`, created untracked `.env` with `DEBUG=True`, applied migrations `0003` and `0004` locally.
+  - Updated `skillher/settings.py`: `.env` loading, required `SECRET_KEY` and `DATABASE_URL` when `DEBUG=False`, `conn_health_checks=True`, `LOGIN_URL`, `SECURE_PROXY_SSL_HEADER`, `logs/` auto-creation, guarded `STATICFILES_DIRS`.
+  - Fixed `core/templates/500.html` dark mode CSS/button, `core/templates/404.html` home link, created `core/templates/403.html`.
+  - Fixed `core/templates/base.html` (POST logout form, Roadmap navbar link), `home.html` (malformed tags), `profile.html` (broken CSS var), `assessment.html` (checkbox state), `login.html` (error display), `dashboard.html` (replaced dead `href="#"`), `recommendations.html` (`TemplateSyntaxError` & CSS typo), `learning_roadmap.html` (POST refresh/generate & dark mode card).
+  - Updated `core/models.py` (`groq_analysis` choice + migration `0004`) and `core/views.py` (`NoReverseMatch` fix, `career_readiness_pct`, `_get_groq_client`, `_handle_groq_error`).
+  - Added 10 regression tests in `core/tests.py`; all 10 pass.
 - **2026-12-12 — Phase 0: Audit**
   - Files created: `MASTER_PROMPT.md`, `PROGRESS.md`
   - Read all source files (`manage.py`, `Procfile`, `build.sh`, `requirements.txt`, `.gitignore`, `skillher/*`, `core/*`, `core/templates/*`, `core/migrations/*`), `image.svg`, and all `.md` files (`ABSTRACT.md`, `PROJECT_OBJECTIVES.md`, `enhancements.md`, `LITERATURE_REVIEW_SKILLHER.md`).

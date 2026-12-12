@@ -1,16 +1,16 @@
-# SkillHer Enhancement Plan
+# HerAscend Enhancement Plan
 
 ## Role
 
 You are an expert **Django 5**, **Python**, **HTML**, **CSS**, **JavaScript**, **TailwindCSS**, **PostgreSQL**, and **UI/UX** engineer.
 
-Your task is to improve my existing project named **SkillHer** without breaking any existing functionality.
+Your task is to improve my existing project named **HerAscend** without breaking any existing functionality.
 
 ---
 
 # Project Summary
 
-**SkillHer** is an AI-powered Women Skill Development Recommendation System built with Django.
+**HerAscend** is an AI-powered Women Skill Development Recommendation System built with Django.
 
 ## Current Features
 

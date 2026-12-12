@@ -1,6 +1,6 @@
 <svg width="100%" viewBox="0 0 680 982" role="img" xmlns="http://www.w3.org/2000/svg">
-<title>SkillHer platform architecture</title>
-<desc>Vertical flow diagram showing the SkillHer client-server architecture: browser client, React frontend, Django REST API with JWT authentication, core platform modules, Groq AI recommendation engine, database, and analytics dashboard.</desc>
+<title>HerAscend platform architecture</title>
+<desc>Vertical flow diagram showing the HerAscend client-server architecture: browser client, React frontend, Django REST API with JWT authentication, core platform modules, Groq AI recommendation engine, database, and analytics dashboard.</desc>
 <defs>
   <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
     <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>

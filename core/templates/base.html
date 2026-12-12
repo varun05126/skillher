@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}SkillHer{% endblock %}</title>
+    <title>{% block title %}HerAscend{% endblock %}</title>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -254,46 +254,107 @@
         nav a:hover {
             color: var(--accent);
         }
+
+        [data-theme="dark"] nav {
+            background-color: rgba(13, 14, 26, 0.85);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
 </style>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 button-primary px-3 py-1 text-sm">Skip to content</a>
     <!-- Navbar -->
-    <nav>
+    <nav aria-label="Main navigation">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
             <div class="flex items-center">
-                <span class="font-bold text-xl text-[var(--text-primary)]">SkillHer</span>
+                <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="font-bold text-xl text-[var(--text-primary)] brand">HerAscend</a>
             </div>
-            <div class="hidden md:flex md:items-center md:space-x-6">
+            <div class="hidden md:flex md:items-center md:space-x-5 text-sm">
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Dashboard</a>
-                    <a href="{% url 'assessment' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Skill Assessment</a>
+                    <a href="{% url 'assessment_history' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Assessments</a>
                     <a href="{% url 'recommendations' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Recommendations</a>
-                    <a href="{% url 'profile' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Profile</a>
-                    <a href="{% url 'logout' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Logout</a>
+                    <a href="{% url 'roadmap' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Roadmap</a>
+                    <a href="{% url 'resources' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Resources</a>
+                    <a href="{% url 'bookmarks' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Bookmarks</a>
+                    <a href="{% url 'career_guidance' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Career Guidance</a>
+                    <a href="{% url 'settings' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Settings</a>
+                    <form method="post" action="{% url 'logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors bg-transparent border-0 p-0 cursor-pointer font-inherit">Logout</button>
+                    </form>
                     <button id="theme-toggle" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors p-1 rounded" aria-label="Toggle dark mode">
                         🌙
                     </button>
                 {% else %}
                     <a href="{% url 'login' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Login</a>
                     <a href="{% url 'register' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Register</a>
+                    <a href="{% url 'privacy' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Privacy</a>
                     <button id="theme-toggle" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors p-1 rounded" aria-label="Toggle dark mode">
                         🌙
                     </button>
                 {% endif %}
             </div>
+            <div class="flex items-center space-x-2 md:hidden">
+                <button id="theme-toggle-mobile" class="text-[var(--text-primary)] p-2 rounded" aria-label="Toggle dark mode">
+                    🌙
+                </button>
+                <button id="mobile-menu-toggle" type="button" class="text-[var(--text-primary)] p-2 rounded border border-[var(--border)]" aria-expanded="false" aria-controls="mobile-menu" aria-label="Toggle navigation menu">
+                    ☰
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 pt-2 space-y-2 border-t border-[var(--border)]">
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}" class="block py-1.5">Dashboard</a>
+                <a href="{% url 'assessment_history' %}" class="block py-1.5">Assessments</a>
+                <a href="{% url 'recommendations' %}" class="block py-1.5">Recommendations</a>
+                <a href="{% url 'roadmap' %}" class="block py-1.5">Roadmap</a>
+                <a href="{% url 'resources' %}" class="block py-1.5">Resources</a>
+                <a href="{% url 'bookmarks' %}" class="block py-1.5">Bookmarks</a>
+                <a href="{% url 'career_guidance' %}" class="block py-1.5">Career Guidance</a>
+                <a href="{% url 'profile' %}" class="block py-1.5">Profile</a>
+                <a href="{% url 'settings' %}" class="block py-1.5">Settings</a>
+                <form method="post" action="{% url 'logout' %}" class="pt-1">
+                    {% csrf_token %}
+                    <button type="submit" class="button-secondary w-full py-1.5 text-sm">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="block py-1.5">Login</a>
+                <a href="{% url 'register' %}" class="block py-1.5">Register</a>
+                <a href="{% url 'privacy' %}" class="block py-1.5">Privacy</a>
+            {% endif %}
         </div>
     </nav>
 
     {% if messages %}
+      <div class="container mt-4" role="status" aria-live="polite">
       {% for message in messages %}
         <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
       {% endfor %}
+      </div>
     {% endif %}
 
-    <div class="container">
+    <main id="main-content" class="container">
         {% block content %}{% endblock %}
-    </div>
+    </main>
+
+    <footer class="container py-8 mt-12 text-center text-xs text-[var(--text-secondary)] border-t border-[var(--border)]">
+        <p>
+            HerAscend — Empowering Women Through Skill Development •
+            <a href="{% url 'privacy' %}" class="text-[var(--accent)] hover:text-[var(--accent-hover)] underline">Privacy Policy</a>
+        </p>
+    </footer>
     <script>
         function getCookie(name) {
             const value = `; ${document.cookie}`;
@@ -312,26 +373,50 @@
         }
 
         const html = document.documentElement;
-        const btn = document.getElementById('theme-toggle');
+        const themeBtns = [document.getElementById('theme-toggle'), document.getElementById('theme-toggle-mobile')].filter(Boolean);
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                html.setAttribute('data-theme', 'dark');
+                themeBtns.forEach((b) => { b.innerHTML = '☀️'; });
+            } else {
+                html.removeAttribute('data-theme');
+                themeBtns.forEach((b) => { b.innerHTML = '🌙'; });
+            }
+        }
         const currentTheme = getCookie('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        if (currentTheme === 'dark') {
-            html.setAttribute('data-theme', 'dark');
-            btn.innerHTML = '☀️';
-        } else {
-            html.removeAttribute('data-theme');
-            btn.innerHTML = '🌙';
+        applyTheme(currentTheme);
+
+        themeBtns.forEach((b) => {
+            b.addEventListener('click', () => {
+                const nextTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                applyTheme(nextTheme);
+                setCookie('theme', nextTheme);
+            });
+        });
+
+        const mobileToggle = document.getElementById('mobile-menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileToggle && mobileMenu) {
+            mobileToggle.addEventListener('click', () => {
+                const isHidden = mobileMenu.classList.toggle('hidden');
+                mobileToggle.setAttribute('aria-expanded', String(!isHidden));
+            });
         }
 
-        btn.addEventListener('click', () => {
-            if (html.getAttribute('data-theme') === 'dark') {
-                html.removeAttribute('data-theme');
-                btn.innerHTML = '🌙';
-                setCookie('theme', 'light');
-            } else {
-                html.setAttribute('data-theme', 'dark');
-                btn.innerHTML = '☀️';
-                setCookie('theme', 'dark');
-            }
+        document.querySelectorAll('form[data-loading-form]').forEach((form) => {
+            form.addEventListener('submit', (e) => {
+                if (form.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = 'true';
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+                    submitBtn.textContent = submitBtn.dataset.loadingText || 'Generating... Please wait';
+                }
+            });
         });
     </script>
 </body>
