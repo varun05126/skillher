@@ -518,5 +518,35 @@ class Phase3PartBResourceRetrievalTests(TestCase):
             'EMAIL_HOST_USER=',
             'EMAIL_HOST_PASSWORD=',
             'DEFAULT_FROM_EMAIL=',
+            'CSRF_TRUSTED_ORIGINS=',
         ):
             self.assertIn(key, content)
+
+    def test_csrf_trusted_origins_and_build_sh_and_no_youtube_key_leak(self):
+        env_test = os.environ.copy()
+        env_test['DEBUG'] = 'True'
+        env_test['CSRF_TRUSTED_ORIGINS'] = 'https://herascend.onrender.com, https://example.com'
+        res = subprocess.run(
+            [sys.executable, '-c', 'import herascend.settings as s; print(s.CSRF_TRUSTED_ORIGINS)'],
+            env=env_test,
+            capture_output=True,
+            text=True,
+            cwd=settings.BASE_DIR,
+        )
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("'https://herascend.onrender.com'", res.stdout)
+        self.assertIn("'https://example.com'", res.stdout)
+
+        build_sh = (settings.BASE_DIR / 'build.sh').read_text(encoding='utf-8')
+        self.assertIn('python manage.py collectstatic --no-input', build_sh)
+        self.assertIn('python manage.py migrate', build_sh)
+        self.assertIn('python manage.py createsuperuser --noinput || true', build_sh)
+
+        secret_key = 'MY_SUPER_SECRET_YT_KEY_999'
+        with patch.dict(os.environ, {'YOUTUBE_API_KEY': secret_key}), patch(
+            'core.services.resources.httpx.get',
+            side_effect=httpx.RequestError(f'Failed requesting https://www.googleapis.com/youtube/v3/search?key={secret_key}'),
+        ), self.assertLogs('core.services.resources', level='WARNING') as cm:
+            items = fetch_youtube_resources('Django')
+        self.assertEqual(items, [])
+        self.assertNotIn(secret_key, '\n'.join(cm.output))
