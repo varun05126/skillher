@@ -1,58 +1,54 @@
-MASTER PROMPT: HerAscend, full fix and finish
+MASTER PROMPT: HerAscend, finish the whole project
 
 Project: https://github.com/varun05126/skillher
 Django AI skill development and career guidance platform for women.
 Live site: https://skillher-7p1c.onrender.com
-Replace MASTER_PROMPT.md with this prompt.
+Replace MASTER_PROMPT.md with this prompt, then commit and push it.
 
 ========== EVERY SESSION ==========
 Read MASTER_PROMPT.md, PROGRESS.md, git status and git log. Resume from the
 first unfinished phase. Do not rebuild what already works.
 
 ========== RULES ==========
-- No changes to UI design, colors, fonts, layout or themes. Fix only what is
-  broken or misaligned.
+- Keep the current UI, colors, fonts and themes. Fix only what is broken.
 - Stack: Django 5.2, Python 3.13, Tailwind CDN, vanilla JS, Neon PostgreSQL,
-  Render free, Groq, YouTube, Wikipedia, Nodemailer on Vercel for email.
-- Always use .venv/bin/python. Local development uses SQLite.
-- Never print, log or commit secrets or .env values.
-- Never run tests, seed data or load tests against the production database.
+  Render free, Groq, YouTube, Wikipedia, Nodemailer on Vercel.
+- Use .venv/bin/python. Local development uses SQLite.
+- Never print, log or commit secrets. Never test against the live database.
 - No TODOs, dummy buttons, fake data or invented links.
 - Ask before adding dependencies or paid services, deleting data or files, or
-  rewriting pushed history. Never force push.
+  rewriting history. Never force push.
 - Work on completion. Merge into main only when I reply "merge".
-- Never say something works unless you actually checked it.
-- After each phase: test, scan for secrets, update PROGRESS.md, commit, push,
-  report what changed and how to test, then stop.
+- Never say something works unless you checked it.
+- After EACH phase: test, scan for secrets, update PROGRESS.md, commit as
+  "Phase N: summary", push to origin/completion, report, then stop.
 
-========== ALREADY DONE ==========
-Audit, fixes, rename, main flow, features and pages, email relay code (not yet
-verified with real email), merge into main (3d11d9a), Phase 1 QA fixes
-(6b2b60b, on completion only, browser check pending).
+========== ALREADY DONE (do not redo) ==========
+Audit, rename, main flow, features and pages, email relay code, QA fixes
+(6b2b60b), security (7ade830). main is at 3d11d9a.
 
-========== PHASE 2: SECURITY ==========
-- HSTS (short duration first), secure cookies, CSRF, security headers
-- Owner checks on every user route, tested with two users
-- XSS and SQL injection review; no unsafe HTML from AI or APIs
-- Shared rate limits on login, registration, resend and password reset
-- No name or email sent to Groq; secure the email relay
+========== PHASES ==========
+1. Login and accounts: verify registration, verification, resend, login by
+   username or email, logout and password reset. Clear messages for unverified
+   accounts and failed email.
+2. Rate limits: correct client IP behind Render's proxy, forged headers cannot
+   bypass it, users do not share limits, admin login is protected.
+3. Performance: indexes, no N+1 queries, pagination, caching, connection reuse
+   that handles Neon sleeping.
+4. Reliability: timeouts, limited retries, 429/quota handling, partial-failure
+   fallbacks, Gunicorn for Render free, /health/ without a database query.
+5. Load test: local only, mocked APIs, 10, 50, 100 users. Ask before installing
+   Locust. Report real p95 and error rate; local results are not Render results.
+6. Browser QA: every page in light and dark mode, mobile and desktop, console
+   errors, keyboard access. List anything you cannot check.
+7. Email relay: guide me through Vercel deployment and one real verification
+   and reset email. Keep verification off until both work.
+8. Tests and errors: full-flow and permission tests, central error handling,
+   logging without personal data or secrets.
+9. Documentation: README, local setup, Render, Vercel and Neon backup guides,
+   seed data, updated image.svg, remove React, DRF, JWT and LLaMA claims.
+10. Release: run all tests, check --deploy, fresh migrate and secret scan. List
+    variable names and a manual checklist. Wait for "merge", merge without
+    force push, push main, then verify the live site with me.
 
-========== PHASE 3: LOAD AND SCALABILITY ==========
-- Gunicorn settings for Render free; /health/ without a database query
-- Connection reuse that handles Neon sleeping, indexes, no N+1 queries
-- Timeouts, limited retries, caching, partial-failure fallbacks
-- Locust locally with mocked APIs: 10, 50, 100 users. Report real p95 and
-  error rate. Targets: under 1s at 50 users, errors under 1%.
-
-========== PHASE 4: DELIVERY ==========
-- Full-flow and permission tests, error handling, logging
-- Seed data, Neon backup guide, README with local setup (.venv, migrate)
-- Render and Vercel guides, updated image.svg
-- Remove outdated claims in docs (React, DRF, JWT, LLaMA)
-
-========== PHASE 5: RELEASE ==========
-Run all tests, check --deploy, fresh database migrate and a secret scan.
-List Render and Vercel variable names (no values) and a manual test checklist.
-Wait for "merge", then merge completion into main and push.
-
-Start with Phase 2.
+Start with Phase 1.
