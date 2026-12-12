@@ -9,10 +9,14 @@ from core.models import RequestRateLimit
 
 
 def get_client_ip(request):
-    """Extract client IP safely from X-Forwarded-For or REMOTE_ADDR."""
+    """Extract client IP safely behind Render's proxy using the right-most appended hop."""
     xff = (request.META.get('HTTP_X_FORWARDED_FOR') or '').strip()
     if xff:
-        return xff.split(',')[0].strip()[:64]
+        # Proxies append the true peer IP to the right; reading index -1 prevents
+        # attackers from spoofing the left-most header value to bypass rate limits.
+        hops = [part.strip() for part in xff.split(',') if part.strip()]
+        if hops:
+            return hops[-1][:64]
     return (request.META.get('REMOTE_ADDR') or 'unknown').strip()[:64]
 
 

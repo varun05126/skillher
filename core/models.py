@@ -65,6 +65,11 @@ class SkillAssessment(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+        ]
+
     def __str__(self):
         return f"{self.user.username} - {self.skill_name} ({self.self_rated_level})"
 
@@ -80,6 +85,12 @@ class Recommendation(models.Model):
     ]
     source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='groq_ai')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+            models.Index(fields=['user', 'batch_id']),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
@@ -98,6 +109,9 @@ class LearningRoadmap(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
@@ -145,6 +159,9 @@ class CareerGuidance(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - Career Guidance ({self.created_at:%Y-%m-%d})"
@@ -185,6 +202,9 @@ class Bookmark(models.Model):
     class Meta:
         unique_together = ('user', 'url')
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
@@ -203,6 +223,9 @@ class WatchedVideo(models.Model):
     class Meta:
         unique_together = ('user', 'url')
         ordering = ['-watched_at']
+        indexes = [
+            models.Index(fields=['user', '-watched_at']),
+        ]
 
     def __str__(self):
         return f"{self.user.username} watched {self.title}"

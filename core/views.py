@@ -15,6 +15,7 @@ from django.contrib.auth.views import LoginView, PasswordResetView
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -238,6 +239,11 @@ def resend_verification(request):
 
 def home(request):
     return render(request, 'home.html')
+
+
+def health_check(request):
+    """Lightweight health endpoint without database queries."""
+    return JsonResponse({'status': 'ok', 'service': 'herascend'})
 
 
 @login_required
@@ -790,6 +796,22 @@ def toggle_bookmark(request):
     return redirect('resources')
 
 
+def rate_limited_admin_login(request):
+    """Apply shared rate limiting to /admin/login/ POST attempts before delegating to Django admin."""
+    from django.contrib import admin
+
+    if request.method == 'POST':
+        allowed, retry_after = check_shared_rate_limit(request, 'login', max_attempts=10, window_seconds=300)
+        if not allowed:
+            return render(
+                request,
+                '403.html',
+                {'rate_limit_message': f'Too many login attempts. Please try again in {retry_after} seconds.'},
+                status=429,
+            )
+    return admin.site.login(request)
+
+
 class HerAscendLoginView(LoginView):
     """Login view protected by a shared cross-worker rate limit."""
 
@@ -900,6 +922,22 @@ def toggle_watched_video(request):
     if next_url.startswith('/'):
         return redirect(next_url)
     return redirect('resources')
+
+
+def rate_limited_admin_login(request):
+    """Apply shared rate limiting to /admin/login/ POST attempts before delegating to Django admin."""
+    from django.contrib import admin
+
+    if request.method == 'POST':
+        allowed, retry_after = check_shared_rate_limit(request, 'login', max_attempts=10, window_seconds=300)
+        if not allowed:
+            return render(
+                request,
+                '403.html',
+                {'rate_limit_message': f'Too many login attempts. Please try again in {retry_after} seconds.'},
+                status=429,
+            )
+    return admin.site.login(request)
 
 
 class HerAscendLoginView(LoginView):

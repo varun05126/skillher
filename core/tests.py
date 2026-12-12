@@ -249,9 +249,9 @@ class Phase2RegressionTests(TestCase):
         self.assertContains(home_resp, 'HerAscend')
         self.assertNotContains(home_resp, 'SkillHer')
 
-        self.assertEqual(
-            (settings.BASE_DIR / 'Procfile').read_text(encoding='utf-8').strip(),
+        self.assertIn(
             'web: gunicorn herascend.wsgi',
+            (settings.BASE_DIR / 'Procfile').read_text(encoding='utf-8').strip(),
         )
 
 
@@ -1297,3 +1297,105 @@ class Phase2SecurityTests(TestCase):
         self.assertIn('X-Content-Type-Options', js)
         self.assertIn('timingSafeEqual', js)
         self.assertIn('[\\r\\n]', js)
+
+    def test_forged_x_forwarded_for_cannot_bypass_and_distinct_ips_isolated_and_admin_login_limited(self):
+        # Attacker sends different forged left-most XFF values while Render appends the same real IP on the right
+        for i in range(10):
+            r = self.client.post(
+                reverse('login'),
+                {'username': 'nope', 'password': 'bad'},
+                HTTP_X_FORWARDED_FOR=f'10.0.0.{i}, 198.51.100.42',
+            )
+            self.assertEqual(r.status_code, 200)
+
+        # 11th attempt with another forged left-most IP is STILL blocked (429)
+        r_blocked = self.client.post(
+            reverse('login'),
+            {'username': 'nope', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='203.0.113.99, 198.51.100.42',
+        )
+        self.assertEqual(r_blocked.status_code, 429)
+
+        # Different user with a different real IP is NOT blocked
+        r_other = self.client.post(
+            reverse('login'),
+            {'username': 'nope', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='198.51.100.77',
+        )
+        self.assertEqual(r_other.status_code, 200)
+
+        # /admin/login/ shares the login rate limit and cannot be used to bypass it
+        r_admin_blocked = self.client.post(
+            '/admin/login/',
+            {'username': 'admin', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='198.51.100.42',
+        )
+        self.assertEqual(r_admin_blocked.status_code, 429)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Phase3LoadScalabilityTests(TestCase):
+    def test_health_endpoint_returns_200_with_zero_db_queries(self):
+        with self.assertNumQueries(0):
+            resp = self.client.get(reverse('health'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {'status': 'ok', 'service': 'herascend'})
+
+    def test_gunicorn_config_and_procfile_for_render_free(self):
+        proc = (settings.BASE_DIR / 'Procfile').read_text(encoding='utf-8').strip()
+        self.assertEqual(proc, 'web: gunicorn herascend.wsgi --config gunicorn.conf.py')
+        gconf = (settings.BASE_DIR / 'gunicorn.conf.py').read_text(encoding='utf-8')
+        self.assertIn("worker_class = 'gthread'", gconf)
+        self.assertIn('workers =', gconf)
+        self.assertIn('threads =', gconf)
+        self.assertIn('timeout =', gconf)
+
+    def test_roadmap_and_dashboard_avoid_n_plus_one_on_weeks(self):
+        user = User.objects.create_user(username='load_user', email='load@example.com', password='StrongPass123!')
+        Profile.objects.create(user=user, education='BTech', interests='Python', career_goal='Dev', experience_level='beginner', email_verified=True)
+        rm = LearningRoadmap.objects.create(user=user, title='Scale Plan', final_goal='Dev')
+        for idx in range(1, 7):
+            RoadmapWeek.objects.create(roadmap=rm, week_number=idx, title=f'Week {idx}', description='Study')
+
+        self.client.force_login(user)
+        with self.assertNumQueries(7):
+            r_rm = self.client.get(reverse('roadmap'))
+        self.assertEqual(r_rm.status_code, 200)
+
+        with self.assertNumQueries(10):
+            r_dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(r_dash.status_code, 200)
+
+    def test_forged_x_forwarded_for_cannot_bypass_and_distinct_ips_isolated_and_admin_login_limited(self):
+        # Attacker sends different forged left-most XFF values while Render appends the same real IP on the right
+        for i in range(10):
+            r = self.client.post(
+                reverse('login'),
+                {'username': 'nope', 'password': 'bad'},
+                HTTP_X_FORWARDED_FOR=f'10.0.0.{i}, 198.51.100.42',
+            )
+            self.assertEqual(r.status_code, 200)
+
+        # 11th attempt with another forged left-most IP is STILL blocked (429)
+        r_blocked = self.client.post(
+            reverse('login'),
+            {'username': 'nope', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='203.0.113.99, 198.51.100.42',
+        )
+        self.assertEqual(r_blocked.status_code, 429)
+
+        # Different user with a different real IP is NOT blocked
+        r_other = self.client.post(
+            reverse('login'),
+            {'username': 'nope', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='198.51.100.77',
+        )
+        self.assertEqual(r_other.status_code, 200)
+
+        # /admin/login/ shares the login rate limit and cannot be used to bypass it
+        r_admin_blocked = self.client.post(
+            '/admin/login/',
+            {'username': 'admin', 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR='198.51.100.42',
+        )
+        self.assertEqual(r_admin_blocked.status_code, 429)

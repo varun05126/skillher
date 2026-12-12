@@ -17,7 +17,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from core import views as core_views
+
 urlpatterns = [
     path('', include('core.urls')),
+    path('admin/login/', core_views.rate_limited_admin_login, name='admin_login'),
     path('admin/', admin.site.urls),
 ]
