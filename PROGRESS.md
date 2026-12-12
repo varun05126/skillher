@@ -77,6 +77,10 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Pre-Phase 1: GROQ_MODEL & Real Groq Verification (branch `completion`)**
+  - Replaced hardcoded `llama-3.3-70b-versatile` with `settings.GROQ_MODEL` (default `openai/gpt-oss-120b`), updated `max_completion_tokens`, added `_parse_groq_json`, and verified `.env` is ignored by Git.
+  - Verified one real Groq API call each for `recommendations` and `roadmap` using `.env` `GROQ_API_KEY`.
+  - Added `test_groq_model_default_and_fenced_json_parsing` in `core/tests.py`; all 11 tests pass.
 - **2026-12-12 — Phase 2: Fix (branch `completion`)**
   - Restored `repo_status.md` (`git restore repo_status.md`).
   - Backed up `db.sqlite3` to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`, untracked `db.sqlite3` (`git rm --cached`), kept `db.sqlite3` in `.gitignore`, added `.venv/` to `.gitignore`.

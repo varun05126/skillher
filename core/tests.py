@@ -193,3 +193,21 @@ class Phase2RegressionTests(TestCase):
             err_resp = self.client.post(reverse('roadmap'), follow=True)
         self.assertEqual(err_resp.status_code, 200)
         self.assertContains(err_resp, 'AI service is not configured')
+
+    def test_groq_model_default_and_fenced_json_parsing(self):
+        self.assertEqual(settings.GROQ_MODEL, 'openai/gpt-oss-120b')
+        self.client.force_login(self.user)
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.groq.Groq'
+        ) as mock_groq:
+            fenced = '```json\n{"current_skills": ["Python"], "missing_skills": ["SQL"], "recommended_skills": ["SQL"], "career_readiness": 65, "next_steps": ["Practice"]}\n```'
+            mock_choice = MagicMock()
+            mock_choice.message.content = fenced
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+
+            resp = self.client.post(reverse('recommendations'), follow=True)
+            self.assertEqual(resp.status_code, 200)
+            kwargs = mock_groq.return_value.chat.completions.create.call_args.kwargs
+            self.assertEqual(kwargs['model'], settings.GROQ_MODEL)
+            self.assertNotIn('llama', kwargs['model'].lower())
+            self.assertContains(resp, 'style="width: 65%"')

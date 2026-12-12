@@ -33,6 +33,17 @@ def _get_groq_client(request):
     return groq.Groq(api_key=api_key, timeout=30.0)
 
 
+def _parse_groq_json(response_text):
+    """Parse JSON from a Groq response, stripping optional markdown fences."""
+    if not response_text:
+        raise json.JSONDecodeError('Empty response', '', 0)
+    text = response_text.strip()
+    if text.startswith('```'):
+        text = re.sub(r'^```(?:json)?\s*', '', text)
+        text = re.sub(r'\s*```$', '', text)
+    return json.loads(text)
+
+
 def _handle_groq_error(request, exc, action_label):
     """Log an AI/API failure and show a safe, user-friendly error message."""
     logger.exception('Groq %s error: %s', action_label, exc)
@@ -214,18 +225,18 @@ def recommendations(request):
                         "content": prompt
                     }
                 ],
-                model="llama-3.3-70b-versatile",
+                model=settings.GROQ_MODEL,
                 temperature=0.7,
-                max_tokens=1000,
+                max_completion_tokens=2048,
                 response_format={"type": "json_object"}
             )
 
             # Extract the response
             response_text = chat_completion.choices[0].message.content
             if settings.DEBUG:
-                print(f"Groq raw response: {response_text}")
+                logger.debug('Groq recommendations response length: %s', len(response_text or ''))
             # Parse the JSON
-            data = json.loads(response_text)
+            data = _parse_groq_json(response_text)
 
             # Extract the analysis components
             current_skills = data.get('current_skills', [])
@@ -449,18 +460,18 @@ def learning_roadmap(request):
                         "content": prompt
                     }
                 ],
-                model="llama-3.3-70b-versatile",
+                model=settings.GROQ_MODEL,
                 temperature=0.7,
-                max_tokens=1500,
+                max_completion_tokens=2500,
                 response_format={"type": "json_object"}
             )
 
             # Extract the response
             response_text = chat_completion.choices[0].message.content
             if settings.DEBUG:
-                print(f"Groq raw response: {response_text}")
+                logger.debug('Groq roadmap response length: %s', len(response_text or ''))
             # Parse the JSON
-            data = json.loads(response_text)
+            data = _parse_groq_json(response_text)
 
             # Extract roadmap data
             roadmap_title = data.get('roadmap_title', 'Your Learning Journey')
