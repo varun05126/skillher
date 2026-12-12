@@ -1,4 +1,4 @@
-# SkillHer — Literature Review & Project Objectives
+# HerAscend — Literature Review & Project Objectives
 
 **AI-Powered Skill Development and Recommendation Platform for Women**
 
@@ -42,7 +42,7 @@ A synthesis of 11 peer-reviewed studies (2023–2026) from Springer, Frontiers, 
   - [Gap 3: Insufficient Attention to Intersectional Barriers](#gap-3-insufficient-attention-to-intersectional-barriers-in-ai-system-design)
   - [Gap 4: Technical Capability vs. Practical Implementation](#gap-4-gap-between-technical-ai-capabilities-and-practical-implementation-in-real-world-contexts)
   - [Gap 5: Limited Skill Transfer Focus](#gap-5-limited-focus-on-skill-transfer-and-real-world-application-of-learned-competencies)
-- [Proposed Solution: SkillHer](#proposed-solution-skillher)
+- [Proposed Solution: HerAscend](#proposed-solution-herascend)
 - [Conclusion](#conclusion)
 - [IEEE References](#ieee-references)
 
@@ -52,7 +52,7 @@ A synthesis of 11 peer-reviewed studies (2023–2026) from Springer, Frontiers, 
 
 ## Overview
 
-Five objectives anchor SkillHer's design — from diagnosing a user's current skill standing through to the platform's broader mission of empowering women in their career and skill journeys.
+Five objectives anchor HerAscend's design — from diagnosing a user's current skill standing through to the platform's broader mission of empowering women in their career and skill journeys.
 
 ## Objective 1: Assess and Identify Skill Gaps
 
@@ -98,11 +98,11 @@ Create an accessible and supportive digital platform focused on empowering women
 
 ## Abstract
 
-This literature review examines recent research on artificial intelligence applications in women's career development, personalized learning systems, skill gap analysis, and explainable skill recommendation to inform the development of SkillHer—an AI-powered women career development platform. The review synthesizes findings from 11 peer-reviewed papers published between 2023-2026 from leading publishers including Springer, Frontiers, MDPI, and ACM. Key themes identified include AI-driven career guidance, personalized learning pathways, skill assessment methodologies, adaptive learning systems, and explainable deep-learning-based recommendation. The analysis reveals significant gaps in integrated platforms specifically designed for women's career advancement that combine AI recommendations, skill assessment, personalized learning, and mentorship support. This review establishes the theoretical foundation for SkillHer, proposing an integrated solution leveraging React, TypeScript, Tailwind CSS, Django, Django REST Framework, JWT authentication, and Groq AI to address identified research gaps.
+This literature review examines recent research on artificial intelligence applications in women's career development, personalized learning systems, skill gap analysis, and explainable skill recommendation to inform the development of HerAscend—an AI-powered women career development platform. The review synthesizes findings from 11 peer-reviewed papers published between 2023-2026 from leading publishers including Springer, Frontiers, MDPI, and ACM. Key themes identified include AI-driven career guidance, personalized learning pathways, skill assessment methodologies, adaptive learning systems, and explainable deep-learning-based recommendation. The analysis reveals significant gaps in integrated platforms specifically designed for women's career advancement that combine AI recommendations, skill assessment, personalized learning, and mentorship support. This review establishes the theoretical foundation for HerAscend, proposing an integrated solution leveraging React, TypeScript, Tailwind CSS, Django, Django REST Framework, JWT authentication, and Groq AI to address identified research gaps.
 
 ## Introduction
 
-The rapid advancement of artificial intelligence has transformed education and skill development landscapes, offering unprecedented opportunities for personalized learning and skill enhancement. However, women continue to face unique challenges in skill development progression, including skill gaps, limited access to mentorship, and systemic barriers in male-dominated industries. This literature review investigates current research at the intersection of AI, skill development, and women's empowerment to inform the design of SkillHer—a comprehensive platform designed to address these challenges through AI-powered personalized skill guidance, skill assessment, adaptive learning pathways, and mentorship support.
+The rapid advancement of artificial intelligence has transformed education and skill development landscapes, offering unprecedented opportunities for personalized learning and skill enhancement. However, women continue to face unique challenges in skill development progression, including skill gaps, limited access to mentorship, and systemic barriers in male-dominated industries. This literature review investigates current research at the intersection of AI, skill development, and women's empowerment to inform the design of HerAscend—a comprehensive platform designed to address these challenges through AI-powered personalized skill guidance, skill assessment, adaptive learning pathways, and mentorship support.
 
 The review focuses on publications from 2023-2026 that examine AI applications in skill guidance, personalized learning systems, skill gap analysis, adaptive learning technologies, and — with the addition of Paper 11 — explainable deep reinforcement learning for market-aware skill recommendation. By synthesizing findings across these domains, this review identifies effective methodologies, highlights limitations of existing approaches, and establishes a foundation for developing an integrated solution specifically tailored to women's skill development needs.
 
@@ -148,7 +148,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 
 ## Literature Review
 
-> Each paper below is collapsed by default — click a title to expand its full methodology, key findings, advantages, limitations, and relevance to SkillHer.
+> Each paper below is collapsed by default — click a title to expand its full methodology, key findings, advantages, limitations, and relevance to HerAscend.
 
 <details>
 <summary><b>Paper 1: Artificial Intelligence Applications Supporting Women's Career Development: A Scoping Review</b></summary>
@@ -184,7 +184,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Fast-evolving field may render some findings outdated quickly
 - Limited focus on technical implementation details of AI systems
 
-**Relevance to SkillHer**: This paper directly validates the need for SkillHer by confirming the growing interest in AI applications for women's career development while highlighting critical gaps in longitudinal effectiveness studies and comprehensive outcome measurement. It provides a foundation for designing SkillHer with robust evaluation frameworks and longitudinal tracking capabilities to address these limitations.
+**Relevance to HerAscend**: This paper directly validates the need for HerAscend by confirming the growing interest in AI applications for women's career development while highlighting critical gaps in longitudinal effectiveness studies and comprehensive outcome measurement. It provides a foundation for designing HerAscend with robust evaluation frameworks and longitudinal tracking capabilities to address these limitations.
 
 **Relevance Score: 9/10**
 
@@ -225,7 +225,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Short-term focus with limited longitudinal data on actual skill outcomes
 - Less emphasis on working professionals seeking skill transitions or advancement
 
-**Relevance to SkillHer**: This paper provides crucial evidence that AI can effectively influence skill choices and reduce gender bias in skill guidance—directly supporting SkillHer's objective of encouraging women to pursue diverse skill paths, particularly in technology fields. The findings on bias mitigation are especially relevant for ensuring SkillHer's recommendation engine promotes equitable skill suggestions.
+**Relevance to HerAscend**: This paper provides crucial evidence that AI can effectively influence skill choices and reduce gender bias in skill guidance—directly supporting HerAscend's objective of encouraging women to pursue diverse skill paths, particularly in technology fields. The findings on bias mitigation are especially relevant for ensuring HerAscend's recommendation engine promotes equitable skill suggestions.
 
 **Relevance Score: 8/10**
 
@@ -266,7 +266,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Self-reported measures may be subject to social desirability bias
 - Resource-intensive model may face scalability challenges
 
-**Relevance to SkillHer**: This paper strongly supports SkillHer's integrated approach by demonstrating that combining skill assessment, personalized learning, mentorship, and confidence-building yields superior outcomes compared to isolated interventions. The validated effectiveness of AI-powered skill assessment and personalized learning paths directly informs SkillHer's core architecture, while the mentorship findings validate plans for incorporating both human and AI-guided mentorship components.
+**Relevance to HerAscend**: This paper strongly supports HerAscend's integrated approach by demonstrating that combining skill assessment, personalized learning, mentorship, and confidence-building yields superior outcomes compared to isolated interventions. The validated effectiveness of AI-powered skill assessment and personalized learning paths directly informs HerAscend's core architecture, while the mentorship findings validate plans for incorporating both human and AI-guided mentorship components.
 
 **Relevance Score: 9/10**
 
@@ -307,7 +307,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Self-reported data may be influenced by social desirability bias
 - Resource requirements may limit scalability to other regions or sectors
 
-**Relevance to SkillHer**: This paper provides valuable evidence that AI-powered personalized learning and mentorship systems can effectively support women's skill advancement in professional settings—directly relevant to SkillHer's objective of supporting women across various skill stages and sectors. The findings on barrier identification and mitigation are particularly useful for designing inclusive platforms that address real-world constraints women face in skill development.
+**Relevance to HerAscend**: This paper provides valuable evidence that AI-powered personalized learning and mentorship systems can effectively support women's skill advancement in professional settings—directly relevant to HerAscend's objective of supporting women across various skill stages and sectors. The findings on barrier identification and mitigation are particularly useful for designing inclusive platforms that address real-world constraints women face in skill development.
 
 **Relevance Score: 8/10**
 
@@ -348,7 +348,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Rapid technological advancement may limit longevity of specific technical findings
 - Limited focus on longitudinal outcomes beyond course completion
 
-**Relevance to SkillHer**: This paper provides strong theoretical and empirical support for SkillHer's AI engine by demonstrating how cognitive neuropsychological principles can enhance personalized learning systems. The findings on accurate prediction of learning difficulties and adaptive content sequencing directly inform SkillHer's skill assessment and learning roadmap generation components. The emphasis on hybrid AI approaches validates plans to combine multiple techniques for more accurate skill gap identification and personalized recommendations.
+**Relevance to HerAscend**: This paper provides strong theoretical and empirical support for HerAscend's AI engine by demonstrating how cognitive neuropsychological principles can enhance personalized learning systems. The findings on accurate prediction of learning difficulties and adaptive content sequencing directly inform HerAscend's skill assessment and learning roadmap generation components. The emphasis on hybrid AI approaches validates plans to combine multiple techniques for more accurate skill gap identification and personalized recommendations.
 
 **Relevance Score: 9/10**
 
@@ -391,7 +391,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Rapid technological changes mean specific platforms studied may be outdated
 - Limited focus on long-term skill outcomes beyond academic performance
 
-**Relevance to SkillHer**: This paper offers robust evidence supporting the effectiveness of AI-powered personalized learning approaches—directly validating SkillHer's core learning roadmap and skill recommendation components. The quantified effect sizes provide benchmarks for expected outcomes, while the equity analysis highlights important considerations for ensuring SkillHer benefits women across different socioeconomic backgrounds. The implementation success factors are particularly valuable for guiding SkillHer's development and deployment strategy.
+**Relevance to HerAscend**: This paper offers robust evidence supporting the effectiveness of AI-powered personalized learning approaches—directly validating HerAscend's core learning roadmap and skill recommendation components. The quantified effect sizes provide benchmarks for expected outcomes, while the equity analysis highlights important considerations for ensuring HerAscend benefits women across different socioeconomic backgrounds. The implementation success factors are particularly valuable for guiding HerAscend's development and deployment strategy.
 
 **Relevance Score: 9/10**
 
@@ -433,7 +433,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Limited focus on longitudinal learning outcomes beyond course completion
 - Higher education focus may not directly translate to professional development contexts
 
-**Relevance to SkillHer**: This paper provides valuable insights into state-of-the-art AI techniques that can enhance SkillHer's personalization capabilities. The findings on deep learning for at-risk student identification inform SkillHer's skill gap analysis component, while the effectiveness of natural language processing for feedback supports plans for AI-powered learning assistance. The emphasis on explainable AI is particularly relevant for ensuring SkillHer's recommendations are transparent and trustworthy to users.
+**Relevance to HerAscend**: This paper provides valuable insights into state-of-the-art AI techniques that can enhance HerAscend's personalization capabilities. The findings on deep learning for at-risk student identification inform HerAscend's skill gap analysis component, while the effectiveness of natural language processing for feedback supports plans for AI-powered learning assistance. The emphasis on explainable AI is particularly relevant for ensuring HerAscend's recommendations are transparent and trustworthy to users.
 
 **Relevance Score: 8/10**
 
@@ -475,7 +475,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Limited focus on longitudinal studies of barrier resolution effectiveness
 - Potential publication bias toward studies identifying significant challenges
 
-**Relevance to SkillHer**: This paper provides crucial insights for SkillHer's development by identifying key barriers that must be addressed to create an effective and equitable AI-powered learning platform. The findings on technical barriers (particularly data quality and algorithmic bias) directly inform SkillHer's data management and AI ethics approaches. The emphasis on ethical and privacy concerns validates plans for transparent data practices and user consent mechanisms. The identified mitigation strategies offer valuable guidance for SkillHer's implementation and deployment planning.
+**Relevance to HerAscend**: This paper provides crucial insights for HerAscend's development by identifying key barriers that must be addressed to create an effective and equitable AI-powered learning platform. The findings on technical barriers (particularly data quality and algorithmic bias) directly inform HerAscend's data management and AI ethics approaches. The emphasis on ethical and privacy concerns validates plans for transparent data practices and user consent mechanisms. The identified mitigation strategies offer valuable guidance for HerAscend's implementation and deployment planning.
 
 **Relevance Score: 8/10**
 
@@ -517,7 +517,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Rapid technological evolution may limit longevity of specific technical findings
 - Limited focus on long-term retention and transfer of learning beyond immediate course context
 
-**Relevance to SkillHer**: This paper offers strong empirical support for SkillHer's adaptive learning components by demonstrating the effectiveness of AI-based adaptation systems. The findings on machine learning approaches for adaptation validate technical choices for SkillHer's recommendation engine, while the evidence on multi-source adaptation informs plans to incorporate diverse data points (performance, preferences, goals) for more accurate personalization. The identified challenges provide valuable foresight for addressing potential issues in SkillHer's development and implementation.
+**Relevance to HerAscend**: This paper offers strong empirical support for HerAscend's adaptive learning components by demonstrating the effectiveness of AI-based adaptation systems. The findings on machine learning approaches for adaptation validate technical choices for HerAscend's recommendation engine, while the evidence on multi-source adaptation informs plans to incorporate diverse data points (performance, preferences, goals) for more accurate personalization. The identified challenges provide valuable foresight for addressing potential issues in HerAscend's development and implementation.
 
 **Relevance Score: 8/10**
 
@@ -560,7 +560,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 - Reliance on self-reported satisfaction measures introduces potential bias
 - Resource requirements for development and maintenance may challenge scalability
 
-**Relevance to SkillHer**: This paper provides strong validation for SkillHer's planned AI learning assistant component by demonstrating the effectiveness of integrated NLP, learning analytics, and recommendation systems. The findings on significantly reduced time-to-help and improved prediction of at-risk students directly inform SkillHer's approach to providing immediate learning support and proactive skill gap identification. The evidence of improved engagement and satisfaction supports the value of incorporating an intelligent assistant into SkillHer's platform. The implementation lessons offer practical guidance for SkillHer's development and maintenance strategy.
+**Relevance to HerAscend**: This paper provides strong validation for HerAscend's planned AI learning assistant component by demonstrating the effectiveness of integrated NLP, learning analytics, and recommendation systems. The findings on significantly reduced time-to-help and improved prediction of at-risk students directly inform HerAscend's approach to providing immediate learning support and proactive skill gap identification. The evidence of improved engagement and satisfaction supports the value of incorporating an intelligent assistant into HerAscend's platform. The implementation lessons offer practical guidance for HerAscend's development and maintenance strategy.
 
 **Relevance Score: 9/10**
 
@@ -595,9 +595,9 @@ The need for specialized AI-powered skill development platforms for women is sup
 **Limitations**:
 - Not gender- or women-focused; general-purpose skill recommendation
 - Computationally heavy (deep RL + MCTS) compared to lightweight LLM-prompting approaches
-- Requires large historical job-posting datasets to train the salary/difficulty estimators, which SkillHer's Groq-LLM approach does not have access to
+- Requires large historical job-posting datasets to train the salary/difficulty estimators, which HerAscend's Groq-LLM approach does not have access to
 
-**Relevance to SkillHer**: This paper is the strongest technical/algorithmic benchmark in the review — while Papers 1–10 mostly survey or evaluate existing AI-in-education systems, Paper 11 is a full end-to-end recommendation architecture with quantified performance and an explainability user study. It validates SkillHer's core premise (personalized, explainable skill recommendation) from a deep-RL angle, and its explainability findings (prototype-based reasoning, user trust scores) support SkillHer's simpler Groq-LLM based reasoning as a lighter-weight but conceptually aligned alternative for delivering "explainable" recommendations at lower infrastructure cost.
+**Relevance to HerAscend**: This paper is the strongest technical/algorithmic benchmark in the review — while Papers 1–10 mostly survey or evaluate existing AI-in-education systems, Paper 11 is a full end-to-end recommendation architecture with quantified performance and an explainability user study. It validates HerAscend's core premise (personalized, explainable skill recommendation) from a deep-RL angle, and its explainability findings (prototype-based reasoning, user trust scores) support HerAscend's simpler Groq-LLM based reasoning as a lighter-weight but conceptually aligned alternative for delivering "explainable" recommendations at lower infrastructure cost.
 
 **Relevance Score: 8/10**
 
@@ -632,7 +632,7 @@ The need for specialized AI-powered skill development platforms for women is sup
 | NLP + ML-based Recommendation System | Paper 10 |
 | **Deep Reinforcement Learning** | **Paper 11** |
 
-**Why this matters:** Paper 11 is the only paper in the set that uses **Deep RL** as its core method — this fills a methodological gap, since Papers 1–10 lean almost entirely on classification/clustering-style ML, NLP, or pure literature synthesis. Its inclusion demonstrates the review covers the *full spectrum* of AI techniques applied to skill/career recommendation — supervised ML, NLP, and sequential decision-making (RL) approaches — even though SkillHer itself implements a lighter-weight Groq-LLM approach rather than RL.
+**Why this matters:** Paper 11 is the only paper in the set that uses **Deep RL** as its core method — this fills a methodological gap, since Papers 1–10 lean almost entirely on classification/clustering-style ML, NLP, or pure literature synthesis. Its inclusion demonstrates the review covers the *full spectrum* of AI techniques applied to skill/career recommendation — supervised ML, NLP, and sequential decision-making (RL) approaches — even though HerAscend itself implements a lighter-weight Groq-LLM approach rather than RL.
 
 ## Research Gap Analysis
 
@@ -640,32 +640,32 @@ Based on the review of the 11 selected papers, the following research gaps have 
 
 ### Gap 1: Lack of Integrated Women-Focused Platforms Combining Skill Assessment, Personalized Learning, and Mentorship
 - **Evidence from literature**: Papers 1, 3, and 4 highlight effective isolated interventions (skill assessment in Paper 3, personalized learning in Papers 5-7, mentorship in Papers 3 and 4), but none combine all three elements in a unified platform specifically designed for women's career development. Paper 11 further confirms this — its deep RL recommendation architecture is powerful but entirely general-purpose, with no gender-specific design considerations.
-- **Impact on SkillHer**: Without an integrated approach, users must navigate multiple disconnected tools, reducing effectiveness and increasing cognitive load.
-- **Opportunity for innovation**: SkillHer can innovate by creating a seamless ecosystem where skill assessment results directly inform personalized learning paths, which are enhanced by mentorship matching, all within a single women-focused interface.
+- **Impact on HerAscend**: Without an integrated approach, users must navigate multiple disconnected tools, reducing effectiveness and increasing cognitive load.
+- **Opportunity for innovation**: HerAscend can innovate by creating a seamless ecosystem where skill assessment results directly inform personalized learning paths, which are enhanced by mentorship matching, all within a single women-focused interface.
 
 ### Gap 2: Limited Longitudinal Studies on Career Outcomes of AI-Powered Interventions
 - **Evidence from literature**: Papers 1 and 6 specifically note the lack of longitudinal data, with only 12% of studies in Paper 1 tracking outcomes beyond 6 months, and Paper 6 focusing primarily on academic rather than career outcomes. Paper 11, despite its rigor, evaluates outcomes only within simulated 4–20 step recommendation sequences rather than tracking real career/salary trajectories over months or years.
-- **Impact on SkillHer**: Without understanding long-term career impact, it's difficult to validate the platform's effectiveness in achieving its ultimate goal of advancing women's careers.
-- **Opportunity for innovation**: SkillHer can address this by incorporating longitudinal tracking mechanisms that monitor career progression, skill application, and advancement metrics over extended periods (1-3 years).
+- **Impact on HerAscend**: Without understanding long-term career impact, it's difficult to validate the platform's effectiveness in achieving its ultimate goal of advancing women's careers.
+- **Opportunity for innovation**: HerAscend can address this by incorporating longitudinal tracking mechanisms that monitor career progression, skill application, and advancement metrics over extended periods (1-3 years).
 
 ### Gap 3: Insufficient Attention to Intersectional Barriers in AI System Design
 - **Evidence from literature**: Paper 8 identifies ethical and privacy concerns in 83% of studies, but few address how AI systems might exacerbate disparities for women of different ethnicities, socioeconomic backgrounds, or geographic locations. Paper 11's salary/difficulty estimators are trained on aggregate job-posting data with no fairness auditing across gender or demographic lines.
-- **Impact on SkillHer**: AI systems trained on non-diverse data may inadvertently perpetuate biases, limiting effectiveness for underrepresented subgroups of women.
-- **Opportunity for innovation**: SkillHer can innovate by implementing bias detection and mitigation strategies, ensuring diverse training data, and providing customizable interfaces that accommodate different cultural contexts and accessibility needs.
+- **Impact on HerAscend**: AI systems trained on non-diverse data may inadvertently perpetuate biases, limiting effectiveness for underrepresented subgroups of women.
+- **Opportunity for innovation**: HerAscend can innovate by implementing bias detection and mitigation strategies, ensuring diverse training data, and providing customizable interfaces that accommodate different cultural contexts and accessibility needs.
 
 ### Gap 4: Gap Between Technical AI Capabilities and Practical Implementation in Real-World Contexts
-- **Evidence from literature**: Papers 5-7 show promising technical results in controlled environments, but Papers 6 and 8 note implementation challenges including faculty readiness (61%), integration difficulties (49%), and resource requirements (48%). Paper 11's SeSRDQN/MCTS pipeline, while highly effective, requires substantial computational infrastructure (805K+ training postings, iterative deep RL training) that is impractical for a lean, rapidly-deployable student project like SkillHer.
-- **Impact on SkillHer**: Technically sophisticated AI features may fail in practice if they require excessive computational resources, specialized expertise, or disruptive changes to existing workflows.
-- **Opportunity for innovation**: SkillHer can focus on practical implementation by designing for scalability, providing comprehensive training resources, ensuring compatibility with existing systems, and offering phased adoption pathways — using a fast, lightweight Groq-hosted LLM instead of training a custom deep RL model from scratch.
+- **Evidence from literature**: Papers 5-7 show promising technical results in controlled environments, but Papers 6 and 8 note implementation challenges including faculty readiness (61%), integration difficulties (49%), and resource requirements (48%). Paper 11's SeSRDQN/MCTS pipeline, while highly effective, requires substantial computational infrastructure (805K+ training postings, iterative deep RL training) that is impractical for a lean, rapidly-deployable student project like HerAscend.
+- **Impact on HerAscend**: Technically sophisticated AI features may fail in practice if they require excessive computational resources, specialized expertise, or disruptive changes to existing workflows.
+- **Opportunity for innovation**: HerAscend can focus on practical implementation by designing for scalability, providing comprehensive training resources, ensuring compatibility with existing systems, and offering phased adoption pathways — using a fast, lightweight Groq-hosted LLM instead of training a custom deep RL model from scratch.
 
 ### Gap 5: Limited Focus on Skill Transfer and Real-World Application of Learned Competencies
 - **Evidence from literature**: Papers 5, 6, and 9 primarily measure learning outcomes within educational contexts (course completion, grades, knowledge retention) rather than transfer to workplace performance or career advancement. Paper 11 addresses long-term salary/difficulty trade-offs computationally but does not track whether recommended skills were actually applied on the job.
-- **Impact on SkillHer**: Users may acquire skills through the platform but struggle to apply them in real-world career situations without explicit support for skill transfer.
-- **Opportunity for innovation**: SkillHer can bridge this gap by incorporating workplace simulation exercises, project-based learning opportunities, and partnerships with organizations for practical skill application experiences.
+- **Impact on HerAscend**: Users may acquire skills through the platform but struggle to apply them in real-world career situations without explicit support for skill transfer.
+- **Opportunity for innovation**: HerAscend can bridge this gap by incorporating workplace simulation exercises, project-based learning opportunities, and partnerships with organizations for practical skill application experiences.
 
-## Proposed Solution: SkillHer
+## Proposed Solution: HerAscend
 
-SkillHer addresses the identified research gaps through a comprehensive technical stack and innovative approach specifically designed for women's skill development and career advancement.
+HerAscend addresses the identified research gaps through a comprehensive technical stack and innovative approach specifically designed for women's skill development and career advancement.
 
 ### Technical Architecture
 - **Frontend**: React 19 with TypeScript for type safety, maintainable code, and robust user interface development
@@ -685,13 +685,13 @@ SkillHer addresses the identified research gaps through a comprehensive technica
   - Mentorship Matching System: Connects users with appropriate mentors based on skills, goals, and compatibility factors
   - Progress Tracking & Achievement System: Monitors skill acquisition, celebrates milestones, and maintains motivation
 
-### How SkillHer Addresses Identified Gaps
+### How HerAscend Addresses Identified Gaps
 
 #### Gap 1 Resolution: Integrated Women-Focused Platform
-SkillHer directly addresses the lack of integrated platforms by combining all five core components (assessment, recommendation, learning resources, career guidance, and mentorship) into a single cohesive platform. The AI Skill Assessment Engine feeds results directly into the AI Skill Recommendation Engine, which creates personalized learning roadmaps that dynamically adjust based on user progress and feedback. The Learning Resource Recommendation System curates content specifically vetted for relevance and quality, while the Women-Focused Career Guidance component provides context-aware advice that considers industry-specific challenges women face. The Mentorship Matching System facilitates meaningful connections that complement the technical skill development with professional guidance.
+HerAscend directly addresses the lack of integrated platforms by combining all five core components (assessment, recommendation, learning resources, career guidance, and mentorship) into a single cohesive platform. The AI Skill Assessment Engine feeds results directly into the AI Skill Recommendation Engine, which creates personalized learning roadmaps that dynamically adjust based on user progress and feedback. The Learning Resource Recommendation System curates content specifically vetted for relevance and quality, while the Women-Focused Career Guidance component provides context-aware advice that considers industry-specific challenges women face. The Mentorship Matching System facilitates meaningful connections that complement the technical skill development with professional guidance.
 
 #### Gap 2 Resolution: Longitudinal Career Outcome Tracking
-SkillHer implements comprehensive longitudinal tracking that goes beyond course completion metrics to monitor:
+HerAscend implements comprehensive longitudinal tracking that goes beyond course completion metrics to monitor:
 - Skill application in real-world projects and workplace scenarios
 - Career progression indicators (promotions, role changes, salary growth)
 - Long-term retention of learned skills through periodic reassessments
@@ -699,7 +699,7 @@ SkillHer implements comprehensive longitudinal tracking that goes beyond course 
 - Alumni network tracking to understand sustained career impact over 2-5 year periods
 
 #### Gap 3 Resolution: Intersectional Bias Mitigation in AI Systems
-SkillHer addresses intersectional barriers through:
+HerAscend addresses intersectional barriers through:
 - Diverse training data collection ensuring representation across ethnicity, age, socioeconomic status, and geographic location
 - Regular bias audits of AI models using fairness metrics across multiple demographic intersections
 - Transparent AI explanations that help users understand why specific recommendations are made
@@ -708,7 +708,7 @@ SkillHer addresses intersectional barriers through:
 - Continuous model retraining with newer, more diverse data to prevent bias amplification
 
 #### Gap 4 Resolution: Practical Implementation-Focused Design
-SkillHer prioritizes real-world usability through:
+HerAscend prioritizes real-world usability through:
 - Cloud-based architecture that minimizes local computational requirements
 - Comprehensive onboarding with interactive tutorials and guided tours
 - API-first design ensuring easy integration with existing educational and corporate systems
@@ -718,7 +718,7 @@ SkillHer prioritizes real-world usability through:
 - Pilot programs with partner organizations to refine implementation strategies
 
 #### Gap 5 Resolution: Skill Transfer and Real-World Application
-SkillHer bridges the learning-to-application gap through:
+HerAscend bridges the learning-to-application gap through:
 - Workplace simulation exercises that mirror real professional scenarios
 - Capstone projects requiring users to solve authentic industry problems
 - Partnerships with companies offering internship pathways for high-performing users
@@ -728,25 +728,25 @@ SkillHer bridges the learning-to-application gap through:
 - Alumni networks where users can share application experiences and learn from peers
 
 ### Innovation Contributions
-SkillHer contributes to the field by:
+HerAscend contributes to the field by:
 1. **First Integrated Women-Focused AI Skill Development Platform**: Combining skill assessment, personalized learning, career guidance, and mentorship in a single platform specifically designed for women's unique career development needs.
 2. **Ethical AI Framework for Skill Development**: Implementing comprehensive bias detection, mitigation, and transparency measures that set new standards for responsible AI in educational technology.
 3. **Dynamic Skill-To-Career Pathway Mapping**: Creating adaptive learning paths that evolve not just based on learning performance, but also on changing career goals and market demands.
 4. **Longitudinal Impact Measurement System**: Moving beyond course completion metrics to track actual career progression and skill application over extended periods.
 5. **Women-Centered Design Methodology**: Incorporating feminist design principles that prioritize accessibility, safety, community, and empowerment throughout the user experience.
-6. **Lightweight Explainable Recommendation via LLM Prompting**: Where Paper 11 achieves explainability through a heavyweight trained prototype layer and MCTS search, SkillHer achieves comparable transparency using Groq-hosted LLaMA 3's natural-language reasoning — a practical, low-infrastructure alternative suited to a deployable web platform rather than a research-scale RL system.
+6. **Lightweight Explainable Recommendation via LLM Prompting**: Where Paper 11 achieves explainability through a heavyweight trained prototype layer and MCTS search, HerAscend achieves comparable transparency using Groq-hosted LLaMA 3's natural-language reasoning — a practical, low-infrastructure alternative suited to a deployable web platform rather than a research-scale RL system.
 
 ## Conclusion
 
-This literature review has examined the current state of research on AI applications in women's career development, personalized learning systems, skill gap analysis, and explainable skill recommendation through analysis of 11 peer-reviewed papers published between 2023-2026. The synthesis reveals both promising developments and significant gaps in existing approaches that SkillHer is uniquely positioned to address.
+This literature review has examined the current state of research on AI applications in women's career development, personalized learning systems, skill gap analysis, and explainable skill recommendation through analysis of 11 peer-reviewed papers published between 2023-2026. The synthesis reveals both promising developments and significant gaps in existing approaches that HerAscend is uniquely positioned to address.
 
 The reviewed literature confirms that AI technologies have demonstrated effectiveness in personalized learning (Papers 5-7, 9, 10), skill assessment (Papers 3, 5, 8), career guidance (Papers 1, 2), and — with the addition of Paper 11 — long-term, explainable skill recommendation via deep reinforcement learning. However, critical limitations persist: fragmented approaches that isolate these components, insufficient longitudinal validation of career outcomes, inadequate attention to intersectional barriers in AI design, challenges in practical implementation, and limited focus on real-world skill transfer. Notably, none of the 11 papers — including the technically rigorous Paper 11 — combine skill assessment, explainable AI-driven recommendation, real-world content aggregation, and a women-focused design into a single deployed system.
 
-SkillHer responds to these gaps through an integrated technical architecture combining React, TypeScript, Tailwind CSS, Django, Django REST Framework, JWT authentication, and Groq AI (LLaMA 3) to deliver a comprehensive women-focused skill development platform. By uniting skill assessment, personalized learning recommendations, learning resource curation, career guidance, and mentorship within a single ethical AI framework, SkillHer moves beyond the limitations of existing fragmented solutions.
+HerAscend responds to these gaps through an integrated technical architecture combining React, TypeScript, Tailwind CSS, Django, Django REST Framework, JWT authentication, and Groq AI (LLaMA 3) to deliver a comprehensive women-focused skill development platform. By uniting skill assessment, personalized learning recommendations, learning resource curation, career guidance, and mentorship within a single ethical AI framework, HerAscend moves beyond the limitations of existing fragmented solutions.
 
-The platform's innovation lies not just in its technical implementation, but in its holistic approach to women's career development—recognizing that skill acquisition must be connected to career advancement, supported by community, and validated through real-world application. Through longitudinal tracking, bias mitigation strategies, and practical skill transfer mechanisms, SkillHer aims to create measurable impact on women's career progression and representation in leadership and technical fields.
+The platform's innovation lies not just in its technical implementation, but in its holistic approach to women's career development—recognizing that skill acquisition must be connected to career advancement, supported by community, and validated through real-world application. Through longitudinal tracking, bias mitigation strategies, and practical skill transfer mechanisms, HerAscend aims to create measurable impact on women's career progression and representation in leadership and technical fields.
 
-As AI continues to evolve, platforms like SkillHer represent the next generation of educational technology—one that combines technological sophistication with deep understanding of the human and systemic factors that influence career development. By grounding its design in current research (including state-of-the-art deep RL recommendation architectures like Paper 11) while innovating to address identified gaps, SkillHer offers a promising pathway toward more equitable and effective women's skill development in the AI era.
+As AI continues to evolve, platforms like HerAscend represent the next generation of educational technology—one that combines technological sophistication with deep understanding of the human and systemic factors that influence career development. By grounding its design in current research (including state-of-the-art deep RL recommendation architectures like Paper 11) while innovating to address identified gaps, HerAscend offers a promising pathway toward more equitable and effective women's skill development in the AI era.
 
 ## IEEE References
 
@@ -774,5 +774,5 @@ As AI continues to evolve, platforms like SkillHer represent the next generation
 
 ---
 
-*Literature Review & Project Objectives — Prepared for the SkillHer Project*
+*Literature Review & Project Objectives — Prepared for the HerAscend Project*
 *Version: 2.0 — Updated with Paper 11 (Deep RL / Explainable AI Benchmark)*

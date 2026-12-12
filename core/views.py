@@ -218,7 +218,7 @@ def recommendations(request):
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are an AI assistant that provides comprehensive skills gap analysis and personalized learning recommendations for career development."
+                        "content": "You are an AI assistant for HerAscend that provides comprehensive skills gap analysis and personalized learning recommendations for women's career development."
                     },
                     {
                         "role": "user",
@@ -453,7 +453,7 @@ def learning_roadmap(request):
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are an expert learning architect and career advisor who creates personalized, sequential learning roadmaps for skill development."
+                        "content": "You are an expert learning architect and career advisor for HerAscend who creates personalized, sequential learning roadmaps for women's skill development."
                     },
                     {
                         "role": "user",

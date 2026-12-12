@@ -42,7 +42,7 @@ class Phase2RegressionTests(TestCase):
         env_no_secret['SECRET_KEY'] = ''
         env_no_secret['DATABASE_URL'] = 'postgres://user:pass@localhost:5432/db'
         res = subprocess.run(
-            [sys.executable, '-c', 'import skillher.settings'],
+            [sys.executable, '-c', 'import herascend.settings'],
             env=env_no_secret,
             capture_output=True,
             text=True,
@@ -56,7 +56,7 @@ class Phase2RegressionTests(TestCase):
         env_no_db['SECRET_KEY'] = 'prod-secret-key-at-least-50-characters-long-for-testing-12345'
         env_no_db['DATABASE_URL'] = ''
         res2 = subprocess.run(
-            [sys.executable, '-c', 'import skillher.settings'],
+            [sys.executable, '-c', 'import herascend.settings'],
             env=env_no_db,
             capture_output=True,
             text=True,
@@ -211,3 +211,18 @@ class Phase2RegressionTests(TestCase):
             self.assertEqual(kwargs['model'], settings.GROQ_MODEL)
             self.assertNotIn('llama', kwargs['model'].lower())
             self.assertContains(resp, 'style="width: 65%"')
+
+    def test_herascend_rename_and_preserved_table_names(self):
+        self.assertEqual(Profile._meta.db_table, 'core_profile')
+        self.assertEqual(SkillAssessment._meta.db_table, 'core_skillassessment')
+        self.assertEqual(Recommendation._meta.db_table, 'core_recommendation')
+
+        home_resp = self.client.get(reverse('home'))
+        self.assertContains(home_resp, '<title>Home - HerAscend</title>')
+        self.assertContains(home_resp, 'HerAscend')
+        self.assertNotContains(home_resp, 'SkillHer')
+
+        self.assertEqual(
+            (settings.BASE_DIR / 'Procfile').read_text(encoding='utf-8').strip(),
+            'web: gunicorn herascend.wsgi',
+        )

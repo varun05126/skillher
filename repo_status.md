@@ -1,7 +1,7 @@
-# SkillHer Repository Status
+# HerAscend Repository Status
 
 ## 1. Overview
-SkillHer is a Django web application designed to empower women in assessing their skills, receiving personalized AI-powered learning recommendations, and tracking their professional growth. The platform combines skill assessments with generative AI (via Groq) to provide tailored skill development pathways.
+HerAscend is a Django web application designed to empower women in assessing their skills, receiving personalized AI-powered learning recommendations, and tracking their professional growth. The platform combines skill assessments with generative AI (via Groq) to provide tailored skill development pathways.
 
 ## 2. Tech Stack
 - **Framework**: Django 5.2.1
@@ -64,7 +64,7 @@ SkillHer is a Django web application designed to empower women in assessing thei
 |-------|--------|--------------|
 | Groq version incompatibility with httpx (causing `Client.__init__() got unexpected keyword argument 'proxies'`) | ✅ FIXED | Upgraded `groq` from 0.11.0 to 1.5.0 in `requirements.txt` |
 | Missing `home.html` template causing TemplateDoesNotExist | ✅ FIXED | Created `core/templates/home.html` (now redesigned as landing page) |
-| Gunicorn/Render start command pointing to wrong module (causing module not found errors) | ✅ FIXED | Corrected Procfile/start command to point to `skillher.wsgi` |
+| Gunicorn/Render start command pointing to wrong module (causing module not found errors) | ✅ FIXED | Corrected Procfile/start command to point to `herascend.wsgi` |
 | Database persistence: Using ephemeral SQLite instead of PostgreSQL on Render | ⚠️ PENDING VERIFICATION | `settings.py` uses `dj_database_url.config(default=f'sqlite:///{BASE_DIR / "db.sqlite3"}')` – will use PostgreSQL if `DATABASE_URL` env var is set, otherwise falls back to SQLite. Requires verification of Render env var configuration. |
 | SECRET_KEY using hardcoded fallback in development | ⚠️ PENDING VERIFICATION | `settings.py`: `SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-fallback-key-for-dev-only')` – requires verification of Render env var configuration. |
 | Dark mode styling missing on 500.html page | ⚠️ IDENTIFIED | `500.html` includes theme toggle button and JavaScript but lacks `[data-theme="dark"]` CSS block; dark mode styling does not apply on error page. |
@@ -103,6 +103,6 @@ All claims above were verified by examining the current state of the repository 
 - `core/models.py` for model definitions
 - `core/urls.py` for URL routing
 - `core/views.py` for view logic
-- `skillher/settings.py` for environment variable usage
+- `herascend/settings.py` for environment variable usage
 - Template files (`base.html`, `500.html`, `home.html`, `recommendations.html`, `login.html`, `register.html`, `assessment.html`, `dashboard.html`, `profile.html`) for theming and UI
 - No other apps exist besides `core`

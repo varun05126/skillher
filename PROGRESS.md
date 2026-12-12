@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 2 — Fix (Completed)
-- **Current Task:** Phase 2 complete; awaiting user approval to start Phase 1 (Rename to HerAscend)
-- **Next Step:** Upon user approval, begin **Phase 1: Rename to HerAscend** on `completion` branch (and notify user of the new Render start command before anything is merged into `main`)
-- **Stopped At:** End of Phase 2 on branch `completion` (all 10 regression tests passing)
+- **Current Phase:** Phase 1 — Rename to HerAscend (Completed on `completion` branch)
+- **Current Task:** Phase 1 complete; awaiting user approval to start Phase 3 (Main Flow)
+- **Next Step:** Upon user approval, begin **Phase 3: Main Flow (end to end)** on `completion` branch
+- **Stopped At:** End of Phase 1 on branch `completion` (not merged to `main`; Render changes documented for user)
 
 ---
 
@@ -17,8 +17,8 @@
 - [x] List all bugs and save `MASTER_PROMPT.md` and `PROGRESS.md`
 
 ### Phase 1: Rename to HerAscend
-- [ ] Rename Django package `skillher/` → `herascend/` (`settings.py`, `wsgi.py`, `asgi.py`, `urls.py`, `manage.py`, `Procfile`, `build.sh`) keeping `core` app and DB table names
-- [ ] Rename brand references in page titles, navbar, templates, AI prompts, and `.md` docs (noting Render/GitHub manual steps for user)
+- [x] Rename Django package `skillher/` → `herascend/` (`settings.py`, `wsgi.py`, `asgi.py`, `urls.py`, `manage.py`, `Procfile`, `build.sh` verified) keeping `core` app and `core_*` DB table names
+- [x] Rename brand references in page titles, navbar, templates, AI prompts, `image.svg`, and `.md` docs (Render/GitHub changes documented for user before merging to `main`)
 
 ### Phase 2: Fix
 - [x] Remove `db.sqlite3` from Git tracking (`git rm --cached`) and keep ignored in `.gitignore` (backed up to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`)
@@ -77,6 +77,11 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 1: Rename to HerAscend (branch `completion`)**
+  - Renamed Django project package `skillher/` → `herascend/` (`git mv`) and updated `manage.py`, `Procfile`, `herascend/settings.py`, `herascend/wsgi.py`, `herascend/asgi.py`, `herascend/urls.py`.
+  - Kept `core` app and `core_profile`, `core_skillassessment`, `core_recommendation` DB table names intact.
+  - Updated all 12 templates in `core/templates/`, AI system prompts in `core/views.py`, `image.svg`, and docs (`ABSTRACT.md`, `PROJECT_OBJECTIVES.md`, `enhancements.md`, `repo_status.md`, `LITERATURE_REVIEW_SKILLHER.md`).
+  - Added `test_herascend_rename_and_preserved_table_names` in `core/tests.py`; all 12 tests pass.
 - **2026-12-12 — Pre-Phase 1: GROQ_MODEL & Real Groq Verification (branch `completion`)**
   - Replaced hardcoded `llama-3.3-70b-versatile` with `settings.GROQ_MODEL` (default `openai/gpt-oss-120b`), updated `max_completion_tokens`, added `_parse_groq_json`, and verified `.env` is ignored by Git.
   - Verified one real Groq API call each for `recommendations` and `roadmap` using `.env` `GROQ_API_KEY`.
