@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import logging
 import os
 from pathlib import Path
 
@@ -144,12 +145,16 @@ LOGOUT_REDIRECT_URL = 'login'
 
 GROQ_MODEL = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b').strip() or 'openai/gpt-oss-120b'
 
-# Email configuration (console backend locally by default; SMTP in production when configured)
+# Email configuration (console backend locally; SMTP in production with explicit error if unconfigured)
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
-if EMAIL_HOST and not DEBUG:
-    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+if DEBUG:
+    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or 'django.core.mail.backends.console.EmailBackend'
 else:
-    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or 'django.core.mail.backends.smtp.EmailBackend'
+    if not EMAIL_HOST:
+        logging.getLogger('herascend.settings').error(
+            'SMTP is not configured in production: EMAIL_HOST is empty.'
+        )
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()

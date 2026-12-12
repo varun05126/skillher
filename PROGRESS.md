@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 3 — Main Flow, Part A (Completed on `completion` branch)
-- **Current Task:** Part A complete; awaiting user approval to start Phase 3 Part B (Resource Retrieval)
-- **Next Step:** Upon user approval, begin **Phase 3 Part B: Resource retrieval** (YouTube Data API, Wikipedia API, NSDC / Skill India)
-- **Stopped At:** End of Phase 3 Part A on branch `completion` (all 16 tests passing)
+- **Current Phase:** Phase 3 — Main Flow, Part B (Completed on `completion` branch; real YouTube call awaiting `YOUTUBE_API_KEY` in `.env`)
+- **Current Task:** Part B complete; awaiting `YOUTUBE_API_KEY` in `.env` for real YouTube smoke test and user approval to start Phase 3 Part C
+- **Next Step:** Run one real YouTube API call once `YOUTUBE_API_KEY` is added to `.env`, then begin **Phase 3 Part C: AI output**
+- **Stopped At:** End of Phase 3 Part B on branch `completion` (all 23 tests passing)
 
 ---
 
@@ -31,9 +31,9 @@
 - [x] Step 1: Registration (name, unique email, password, email verification, console email backend locally, existing users not locked out)
 - [x] Step 2: Profile (education, interests, career goals, experience level) + skill assessment flow
 - [x] Step 3: Server-side input validation (completeness, format checks, clear errors)
-- [ ] Step 4a: YouTube Data API service (title, thumbnail, channel, link, safeSearch=strict, caching, error handling)
-- [ ] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, caching, error handling)
-- [ ] Step 4c: NSDC / Skill India service (check official public API; if none, admin-managed model + seed data with official links and `last_verified` dates)
+- [x] Step 4a: YouTube Data API service (title, thumbnail, channel, link, `safeSearch=strict`, DB caching, error handling)
+- [x] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, DB caching, real call verified)
+- [x] Step 4c: NSDC / Skill India service (confirmed no open public API; admin-managed `SkillIndiaResource` model + migration `0007` seeding 6 verified official links with `last_verified` dates)
 - [ ] Step 5: Groq analysis service (`GROQ_MODEL` env var default `openai/gpt-oss-120b`, no retired Llama models, JSON schema validation, allow only retrieved links, no PII sent)
 - [ ] Step 6: Skill recommendations (top skills, reasons, skill gaps, DB persistence with `batch_id`)
 - [ ] Step 7: Learning roadmap (week-by-week DB model, attached retrieved resources, mark-as-complete)
@@ -77,6 +77,12 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 3 Part B: Resource Retrieval & Production Email Logging (branch `completion`)**
+  - Confirmed NSDC / Skill India Digital Hub has no open unauthenticated public API; created `SkillIndiaResource` and `ResourceCache` models + migrations `0006` and `0007` seeding 6 verified official Government of India / NSDC portals.
+  - Built `core/services/resources.py` (`build_search_terms` with zero PII, `fetch_youtube_resources` with `safeSearch=strict` + 24h DB cache, `fetch_wikipedia_summary` with `HerAscend/1.0` `User-Agent` + 7d DB cache, `fetch_skill_india_resources`, and `retrieve_learning_resources` with timeouts, bounded retries, stale-cache fallback, and per-source fault isolation).
+  - Updated `herascend/settings.py` to log an explicit error if `EMAIL_HOST` is missing when `DEBUG=False` (never silently using console backend in production) and created `.env.example` with SMTP and API variables.
+  - Verified real Wikipedia API call (`Python (programming language)`); real YouTube call pending `YOUTUBE_API_KEY` in `.env`.
+  - Added 7 tests in `Phase3PartBResourceRetrievalTests`; all 23 tests pass.
 - **2026-12-12 — Phase 3 Part A: Registration & Profile (branch `completion`)**
   - Added `education`, `interests`, and `email_verified` (`default=True` so existing users are not locked out) to `Profile` + migration `0005`.
   - Configured console email backend locally (`EMAIL_HOST` SMTP in production) in `herascend/settings.py`.

@@ -1,9 +1,11 @@
+from datetime import date, timedelta
 import json
 import os
 import subprocess
 import sys
 from unittest.mock import MagicMock, patch
 
+import httpx
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
 from django.core import mail
@@ -11,8 +13,17 @@ from django.core.management import call_command
 from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import Profile, Recommendation, SkillAssessment
+from .models import Profile, Recommendation, ResourceCache, SkillAssessment, SkillIndiaResource
+from .services.resources import (
+    WIKIPEDIA_USER_AGENT,
+    build_search_terms,
+    fetch_skill_india_resources,
+    fetch_wikipedia_summary,
+    fetch_youtube_resources,
+    retrieve_learning_resources,
+)
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -378,3 +389,134 @@ class Phase3PartARegistrationProfileTests(TestCase):
         )
         self.assertEqual(bad_assess.status_code, 200)
         self.assertContains(bad_assess, 'cannot contain angle brackets')
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Phase3PartBResourceRetrievalTests(TestCase):
+    def test_build_search_terms_excludes_pii_and_deduplicates(self):
+        terms = build_search_terms(
+            skill_name='Python',
+            career_goal='Data Analyst',
+            interests='python, SQL, Data Visualization',
+        )
+        self.assertEqual(terms, ['Python', 'Data Analyst', 'SQL', 'Data Visualization'])
+
+    def test_youtube_safe_search_and_db_cache_hit(self):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            'items': [
+                {
+                    'id': {'videoId': 'abc123XYZ'},
+                    'snippet': {
+                        'title': 'Python for Beginners',
+                        'channelTitle': 'Tech Academy',
+                        'thumbnails': {'medium': {'url': 'https://i.ytimg.com/vi/abc123XYZ/mqdefault.jpg'}},
+                    },
+                }
+            ]
+        }
+        with patch.dict(os.environ, {'YOUTUBE_API_KEY': 'test-yt-key'}), patch(
+            'core.services.resources.httpx.get', return_value=mock_resp
+        ) as mock_get:
+            first = fetch_youtube_resources('Python', max_results=3)
+            second = fetch_youtube_resources('python', max_results=3)
+
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0]['link'], 'https://www.youtube.com/watch?v=abc123XYZ')
+        self.assertEqual(first[0]['channel'], 'Tech Academy')
+        self.assertEqual(first, second)
+        # Second call served from ResourceCache without hitting HTTP again
+        self.assertEqual(mock_get.call_count, 1)
+        self.assertEqual(mock_get.call_args.kwargs['params']['safeSearch'], 'strict')
+
+    def test_youtube_timeout_falls_back_to_stale_cache(self):
+        ResourceCache.objects.create(
+            source='youtube',
+            query_key='sql',
+            payload=[{'title': 'Cached SQL', 'channel': 'Chan', 'thumbnail': '', 'link': 'https://www.youtube.com/watch?v=sql1'}],
+            expires_at=timezone.now() - timedelta(hours=1),
+        )
+        with patch.dict(os.environ, {'YOUTUBE_API_KEY': 'test-yt-key'}), patch(
+            'core.services.resources.httpx.get', side_effect=httpx.TimeoutException('timeout')
+        ):
+            items = fetch_youtube_resources('SQL')
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['title'], 'Cached SQL')
+
+    def test_wikipedia_sends_user_agent_and_caches(self):
+        search_resp = MagicMock(status_code=200)
+        search_resp.json.return_value = {'query': {'search': [{'title': 'Python (programming language)'}]}}
+        summary_resp = MagicMock(status_code=200)
+        summary_resp.json.return_value = {
+            'title': 'Python (programming language)',
+            'extract': 'Python is a high-level programming language.',
+            'content_urls': {'desktop': {'page': 'https://en.wikipedia.org/wiki/Python_(programming_language)'}},
+        }
+
+        with patch('core.services.resources.httpx.get', side_effect=[search_resp, summary_resp]) as mock_get:
+            res = fetch_wikipedia_summary('Python')
+            res_cached = fetch_wikipedia_summary('python')
+
+        self.assertIsNotNone(res)
+        self.assertEqual(res['link'], 'https://en.wikipedia.org/wiki/Python_(programming_language)')
+        self.assertEqual(res, res_cached)
+        self.assertEqual(mock_get.call_count, 2)
+        self.assertEqual(mock_get.call_args_list[0].kwargs['headers']['User-Agent'], WIKIPEDIA_USER_AGENT)
+
+    def test_nsdc_seeded_resources_and_fault_isolation(self):
+        self.assertEqual(SkillIndiaResource.objects.filter(is_active=True).count(), 6)
+        nsdc = fetch_skill_india_resources(['Python', 'Data Science'], limit=3)
+        self.assertEqual(len(nsdc), 3)
+        self.assertTrue(all(item['link'].startswith('https://') and item['last_verified'] for item in nsdc))
+
+        # If YouTube fails completely, Wikipedia and NSDC still succeed
+        with patch('core.services.resources.fetch_youtube_resources', side_effect=RuntimeError('YouTube down')), patch(
+            'core.services.resources.fetch_wikipedia_summary',
+            return_value={'title': 'Python', 'summary': 'High-level language.', 'link': 'https://en.wikipedia.org/wiki/Python_(programming_language)'},
+        ):
+            bundle = retrieve_learning_resources(skill_name='Python', career_goal='Data Analyst', interests='SQL')
+
+        self.assertEqual(bundle['youtube'], [])
+        self.assertEqual(len(bundle['wikipedia']), 1)
+        self.assertGreaterEqual(len(bundle['nsdc']), 1)
+        self.assertIn('https://en.wikipedia.org/wiki/Python_(programming_language)', bundle['allowed_links'])
+
+    def test_production_without_smtp_logs_error_and_uses_smtp_backend(self):
+        env_prod = os.environ.copy()
+        env_prod['DEBUG'] = 'False'
+        env_prod['SECRET_KEY'] = 'prod-secret-key-at-least-50-characters-long-for-testing-12345'
+        env_prod['DATABASE_URL'] = 'postgres://user:pass@localhost:5432/db'
+        env_prod['EMAIL_HOST'] = ''
+        env_prod['EMAIL_BACKEND'] = ''
+        res = subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                'import herascend.settings as s; print("BACKEND=" + s.EMAIL_BACKEND)',
+            ],
+            env=env_prod,
+            capture_output=True,
+            text=True,
+            cwd=settings.BASE_DIR,
+        )
+        self.assertEqual(res.returncode, 0)
+        self.assertIn('BACKEND=django.core.mail.backends.smtp.EmailBackend', res.stdout)
+        self.assertIn('SMTP is not configured in production', res.stderr)
+
+    def test_env_example_contains_required_keys(self):
+        content = (settings.BASE_DIR / '.env.example').read_text(encoding='utf-8')
+        for key in (
+            'SECRET_KEY=',
+            'DATABASE_URL=',
+            'GROQ_API_KEY=',
+            'GROQ_MODEL=',
+            'YOUTUBE_API_KEY=',
+            'EMAIL_HOST=',
+            'EMAIL_PORT=',
+            'EMAIL_USE_TLS=',
+            'EMAIL_HOST_USER=',
+            'EMAIL_HOST_PASSWORD=',
+            'DEFAULT_FROM_EMAIL=',
+        ):
+            self.assertIn(key, content)

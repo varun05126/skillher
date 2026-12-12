@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Profile, SkillAssessment, Recommendation
+from .models import Profile, ResourceCache, SkillAssessment, SkillIndiaResource, Recommendation
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
@@ -22,3 +22,19 @@ class RecommendationAdmin(admin.ModelAdmin):
     list_filter = ('source', 'created_at')
     search_fields = ('user__username', 'title', 'description')
     readonly_fields = ('created_at',)
+
+
+@admin.register(ResourceCache)
+class ResourceCacheAdmin(admin.ModelAdmin):
+    list_display = ('source', 'query_key', 'expires_at', 'updated_at')
+    list_filter = ('source',)
+    search_fields = ('query_key',)
+    readonly_fields = ('created_at', 'updated_at')
+
+
+@admin.register(SkillIndiaResource)
+class SkillIndiaResourceAdmin(admin.ModelAdmin):
+    list_display = ('title', 'organization', 'resource_type', 'last_verified', 'is_active')
+    list_filter = ('resource_type', 'is_active', 'last_verified')
+    search_fields = ('title', 'organization', 'category', 'description', 'official_url')
+    readonly_fields = ('created_at', 'updated_at')

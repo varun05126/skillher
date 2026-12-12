@@ -79,3 +79,59 @@ class Recommendation(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
+
+
+class ResourceCache(models.Model):
+    """Database cache for public YouTube and Wikipedia query results."""
+
+    SOURCE_CHOICES = [
+        ('youtube', 'YouTube'),
+        ('wikipedia', 'Wikipedia'),
+    ]
+
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES)
+    query_key = models.CharField(max_length=255)
+    payload = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        unique_together = ('source', 'query_key')
+        indexes = [
+            models.Index(fields=['source', 'query_key']),
+        ]
+
+    def __str__(self):
+        return f"{self.source}: {self.query_key}"
+
+
+class SkillIndiaResource(models.Model):
+    """Admin-managed official NSDC / Skill India / Government of India learning resources."""
+
+    RESOURCE_TYPES = [
+        ('portal', 'Official Portal'),
+        ('scheme', 'Government Scheme'),
+        ('course', 'Course Platform'),
+    ]
+
+    title = models.CharField(max_length=200)
+    organization = models.CharField(max_length=150, default='NSDC / Skill India')
+    resource_type = models.CharField(max_length=20, choices=RESOURCE_TYPES, default='scheme')
+    category = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Comma-separated skill/topic keywords for matching (e.g. python, data, digital, entrepreneurship)',
+    )
+    description = models.TextField()
+    official_url = models.URLField(unique=True)
+    last_verified = models.DateField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['title']
+
+    def __str__(self):
+        return f"{self.title} ({self.organization})"
