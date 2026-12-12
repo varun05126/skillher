@@ -23,16 +23,20 @@
                     Update Career Goals
                 </a>
             </div>
-            {% if roadmap_history|length > 1 %}
-                <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                {% if roadmap_history|length > 1 %}
                     <span class="text-[var(--text-secondary)]">History:</span>
-                    {% for item in roadmap_history|slice:":5" %}
+                    {% for item in roadmap_page %}
                         <a href="?roadmap={{ item.id }}" class="px-2 py-1 rounded border border-[var(--border)] {% if item.id == roadmap.id %}font-semibold text-[var(--accent)]{% else %}text-[var(--text-secondary)]{% endif %}">
                             {{ item.created_at|date:"M d, H:i" }}
                         </a>
                     {% endfor %}
-                </div>
-            {% endif %}
+                {% endif %}
+                <form method="post" action="{% url 'delete_roadmap' roadmap.id %}" onsubmit="return confirm('Delete this roadmap?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-2 py-1 rounded border border-[var(--error)] text-[var(--error)]">Delete Roadmap</button>
+                </form>
+            </div>
         </div>
 
         <!-- Roadmap Header & Progress -->

@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import (
     AIRateLimit,
+    Bookmark,
     CareerGuidance,
     LearningRoadmap,
     Profile,
@@ -9,6 +10,7 @@ from .models import (
     RoadmapWeek,
     SkillAssessment,
     SkillIndiaResource,
+    WatchedVideo,
 )
 
 @admin.register(Profile)
@@ -59,6 +61,22 @@ class CareerGuidanceAdmin(admin.ModelAdmin):
 class AIRateLimitAdmin(admin.ModelAdmin):
     list_display = ('user', 'action', 'last_requested_at')
     list_filter = ('action',)
+
+
+@admin.register(Bookmark)
+class BookmarkAdmin(admin.ModelAdmin):
+    list_display = ('user', 'title', 'source', 'created_at')
+    list_filter = ('source', 'created_at')
+    search_fields = ('user__username', 'title', 'url')
+    readonly_fields = ('created_at',)
+
+
+@admin.register(WatchedVideo)
+class WatchedVideoAdmin(admin.ModelAdmin):
+    list_display = ('user', 'title', 'channel', 'watched_at')
+    list_filter = ('watched_at',)
+    search_fields = ('user__username', 'title', 'channel', 'url')
+    readonly_fields = ('watched_at',)
 
 
 @admin.register(ResourceCache)

@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from .models import (
     AIRateLimit,
+    Bookmark,
     CareerGuidance,
     LearningRoadmap,
     Profile,
@@ -25,6 +26,7 @@ from .models import (
     RoadmapWeek,
     SkillAssessment,
     SkillIndiaResource,
+    WatchedVideo,
 )
 from .services.ai_analysis import build_ai_context, filter_allowed_links
 from .services.resources import (
@@ -676,7 +678,6 @@ class Phase3PartCAIOutputTests(TestCase):
         self.assertContains(r_fail, 'Previous results were kept')
         self.assertEqual(Recommendation.objects.filter(user=self.user).values('batch_id').distinct().count(), 1)
         self.assertFalse(AIRateLimit.objects.filter(user=self.user).exists())
-
         # User can immediately retry after a failed generation and succeed
         with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
             'core.views.retrieve_learning_resources', return_value=self.sample_resources
@@ -767,3 +768,136 @@ class Phase3PartCAIOutputTests(TestCase):
         self.assertContains(dash, 'Recommended Resources')
         self.assertContains(dash, 'Junior Data Analyst')
         self.assertContains(dash, 'Roadmap Progress')
+
+    def test_failed_roadmap_and_guidance_keep_previous_and_allow_retry(self):
+        self.client.force_login(self.user)
+        # Seed existing roadmap & guidance
+        existing_rm = LearningRoadmap.objects.create(user=self.user, title='Existing Roadmap', final_goal='DA')
+        RoadmapWeek.objects.create(roadmap=existing_rm, week_number=1, title='W1', description='D1')
+        existing_cg = CareerGuidance.objects.create(user=self.user, summary='Existing Guidance')
+
+        # Failed roadmap generation keeps existing and does not consume rate limit
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_groq.return_value.chat.completions.create.side_effect = RuntimeError('timeout')
+            r_rm_fail = self.client.post(reverse('roadmap'), follow=True)
+        self.assertContains(r_rm_fail, 'Previous results were kept')
+        self.assertEqual(LearningRoadmap.objects.filter(user=self.user).count(), 1)
+        self.assertFalse(AIRateLimit.objects.filter(user=self.user).exists())
+        # Immediate retry succeeds
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_choice = MagicMock()
+            mock_choice.message.content = json.dumps({
+                'roadmap_title': 'New Roadmap',
+                'final_goal': 'DA',
+                'total_duration': '2 weeks',
+                'weeks': [{'week_number': 1, 'title': 'SQL', 'description': 'Queries', 'estimated_time': '4h', 'resource_links': []}],
+            })
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+            r_rm_ok = self.client.post(reverse('roadmap'), follow=True)
+        self.assertEqual(r_rm_ok.status_code, 200)
+        self.assertEqual(LearningRoadmap.objects.filter(user=self.user).count(), 2)
+
+        # Failed career guidance keeps existing and does not consume rate limit
+        AIRateLimit.objects.all().delete()
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_groq.return_value.chat.completions.create.side_effect = RuntimeError('API error')
+            r_cg_fail = self.client.post(reverse('career_guidance'), follow=True)
+        self.assertContains(r_cg_fail, 'Previous results were kept')
+        self.assertEqual(CareerGuidance.objects.filter(user=self.user).count(), 1)
+        self.assertFalse(AIRateLimit.objects.filter(user=self.user).exists())
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Phase4ACrudResourcesBookmarksTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username='owner', email='owner@example.com', password='StrongPass123!')
+        self.other = User.objects.create_user(username='other', email='other@example.com', password='StrongPass123!')
+        Profile.objects.create(user=self.owner, education='BTech', interests='Python', career_goal='Dev', experience_level='beginner', email_verified=True)
+        Profile.objects.create(user=self.other, education='BSc', interests='Design', career_goal='UX', experience_level='beginner', email_verified=True)
+        self.assessment = SkillAssessment.objects.create(user=self.owner, skill_name='Python', self_rated_level='beginner', proficiency=40)
+
+    def test_assessment_history_edit_delete_and_owner_checks(self):
+        self.client.force_login(self.owner)
+        hist = self.client.get(reverse('assessment_history'), {'q': 'Python', 'level': 'beginner'})
+        self.assertEqual(hist.status_code, 200)
+        self.assertContains(hist, 'Python')
+
+        edit_resp = self.client.post(
+            reverse('assessment_edit', kwargs={'assessment_id': self.assessment.id}),
+            {'skill_name': 'Python 3', 'self_rated_level': 'intermediate', 'proficiency': '70'},
+        )
+        self.assertRedirects(edit_resp, reverse('assessment_history'))
+        self.assessment.refresh_from_db()
+        self.assertEqual(self.assessment.skill_name, 'Python 3')
+
+        # Other user cannot edit or delete owner's assessment
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(reverse('assessment_edit', kwargs={'assessment_id': self.assessment.id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('assessment_delete', kwargs={'assessment_id': self.assessment.id})).status_code, 404)
+
+        # Owner can delete
+        self.client.force_login(self.owner)
+        del_resp = self.client.post(reverse('assessment_delete', kwargs={'assessment_id': self.assessment.id}))
+        self.assertRedirects(del_resp, reverse('assessment_history'))
+        self.assertFalse(SkillAssessment.objects.filter(pk=self.assessment.id).exists())
+
+    def test_recommendation_batch_and_roadmap_delete_owner_checks(self):
+        rec = Recommendation.objects.create(user=self.owner, title='Career Readiness', description='50%', source='groq_analysis')
+        rm = LearningRoadmap.objects.create(user=self.owner, title='My Roadmap', final_goal='Dev')
+
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(reverse('delete_recommendation_batch', kwargs={'batch_id': rec.batch_id})).status_code, 404)
+        self.assertEqual(self.client.post(reverse('delete_roadmap', kwargs={'roadmap_id': rm.id})).status_code, 404)
+
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.client.post(reverse('delete_recommendation_batch', kwargs={'batch_id': rec.batch_id})), reverse('recommendations'))
+        self.assertFalse(Recommendation.objects.filter(pk=rec.id).exists())
+
+        self.assertRedirects(self.client.post(reverse('delete_roadmap', kwargs={'roadmap_id': rm.id})), reverse('roadmap'))
+        self.assertFalse(LearningRoadmap.objects.filter(pk=rm.id).exists())
+
+    def test_resources_search_filter_bookmarks_and_watched_videos(self):
+        self.client.force_login(self.owner)
+        sample = {
+            'terms': ['Python'],
+            'youtube': [{'title': 'YT Python', 'channel': 'Chan', 'thumbnail': 'https://i.ytimg.com/vi/1/mq.jpg', 'link': 'https://www.youtube.com/watch?v=1'}],
+            'wikipedia': [{'title': 'Python Wiki', 'summary': 'Language', 'link': 'https://en.wikipedia.org/wiki/Python_(programming_language)'}],
+            'nsdc': [],
+            'allowed_links': [],
+        }
+        with patch('core.views.retrieve_learning_resources', return_value=sample):
+            res_page = self.client.get(reverse('resources'), {'source': 'youtube', 'q': 'YT'})
+        self.assertEqual(res_page.status_code, 200)
+        self.assertContains(res_page, 'YT Python')
+        self.assertNotContains(res_page, 'Python Wiki')
+
+        # Toggle bookmark & watched video
+        self.client.post(reverse('toggle_bookmark'), {
+            'url': 'https://www.youtube.com/watch?v=1',
+            'title': 'YT Python',
+            'source': 'youtube',
+            'next': reverse('bookmarks'),
+        })
+        self.client.post(reverse('toggle_watched_video'), {
+            'url': 'https://www.youtube.com/watch?v=1',
+            'title': 'YT Python',
+            'channel': 'Chan',
+            'next': reverse('bookmarks'),
+        })
+        self.assertTrue(Bookmark.objects.filter(user=self.owner, url='https://www.youtube.com/watch?v=1').exists())
+        self.assertTrue(WatchedVideo.objects.filter(user=self.owner, url='https://www.youtube.com/watch?v=1').exists())
+
+        bm_page = self.client.get(reverse('bookmarks'), {'q': 'YT', 'source': 'youtube'})
+        self.assertEqual(bm_page.status_code, 200)
+        self.assertContains(bm_page, 'YT Python')
+
+        # Other user sees empty bookmarks (isolation)
+        self.client.force_login(self.other)
+        other_bm = self.client.get(reverse('bookmarks'))
+        self.assertNotContains(other_bm, 'YT Python')

@@ -10,6 +10,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -26,12 +28,15 @@ from .forms import (
     SkillAssessmentForm,
 )
 from .models import (
+    Bookmark,
     CareerGuidance,
     LearningRoadmap,
     Profile,
     Recommendation,
     RoadmapWeek,
     SkillAssessment,
+    SkillIndiaResource,
+    WatchedVideo,
 )
 from .services.ai_analysis import (
     check_ai_rate_limit,
@@ -295,7 +300,54 @@ def assessment(request):
             return redirect('dashboard')
     else:
         form = SkillAssessmentForm()
-    return render(request, 'assessment.html', {'form': form})
+    return render(request, 'assessment.html', {'form': form, 'is_edit': False})
+
+
+@login_required
+def assessment_history(request):
+    """List, search, filter, and paginate a user's skill assessments."""
+    qs = SkillAssessment.objects.filter(user=request.user).order_by('-created_at')
+    query = (request.GET.get('q') or '').strip()
+    level = (request.GET.get('level') or '').strip()
+    if query:
+        qs = qs.filter(Q(skill_name__icontains=query) | Q(primary_goal__icontains=query))
+    if level in {'beginner', 'intermediate', 'advanced'}:
+        qs = qs.filter(self_rated_level=level)
+
+    paginator = Paginator(qs, 8)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, 'assessment_history.html', {
+        'page_obj': page_obj,
+        'query': query,
+        'level': level,
+        'total_count': paginator.count,
+    })
+
+
+@login_required
+def assessment_edit(request, assessment_id):
+    """Edit an existing skill assessment owned by the logged-in user."""
+    item = get_object_or_404(SkillAssessment, pk=assessment_id, user=request.user)
+    if request.method == 'POST':
+        form = SkillAssessmentForm(request.POST, instance=item)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Updated assessment for {item.skill_name}.')
+            return redirect('assessment_history')
+    else:
+        form = SkillAssessmentForm(instance=item)
+    return render(request, 'assessment.html', {'form': form, 'is_edit': True, 'assessment_obj': item})
+
+
+@login_required
+@require_POST
+def assessment_delete(request, assessment_id):
+    """Delete a skill assessment owned by the logged-in user."""
+    item = get_object_or_404(SkillAssessment, pk=assessment_id, user=request.user)
+    skill = item.skill_name
+    item.delete()
+    messages.success(request, f'Deleted assessment for {skill}.')
+    return redirect('assessment_history')
 
 
 @login_required
@@ -317,8 +369,23 @@ def recommendations(request):
             _handle_groq_error(request, exc, 'generate analysis')
             return redirect('recommendations')
 
-    # GET: show selected batch_id or latest batch, plus history list
+    # GET: show selected batch_id or latest batch, plus searchable/paginated history list
+    query = (request.GET.get('q') or '').strip()
+    category_filter = (request.GET.get('category') or '').strip()
+
     user_recs = Recommendation.objects.filter(user=request.user).order_by('-created_at')
+    if query:
+        matching_batches = set(
+            str(b)
+            for b in user_recs.filter(Q(title__icontains=query) | Q(description__icontains=query)).values_list('batch_id', flat=True)
+        )
+        user_recs = user_recs.filter(batch_id__in=matching_batches)
+    if category_filter:
+        matching_batches = set(
+            str(b) for b in user_recs.filter(title__iexact=category_filter).values_list('batch_id', flat=True)
+        )
+        user_recs = user_recs.filter(batch_id__in=matching_batches)
+
     batches = []
     seen_batches = set()
     for rec in user_recs:
@@ -326,6 +393,9 @@ def recommendations(request):
         if bid not in seen_batches:
             seen_batches.add(bid)
             batches.append({'batch_id': bid, 'created_at': rec.created_at})
+
+    batch_paginator = Paginator(batches, 5)
+    batches_page = batch_paginator.get_page(request.GET.get('page'))
 
     selected_batch_id = request.GET.get('batch') or (batches[0]['batch_id'] if batches else None)
     analysis_items = (
@@ -373,6 +443,9 @@ def recommendations(request):
         'top_skills': top_skills,
         'resources_snapshot': resources_snapshot,
         'batches': batches,
+        'batches_page': batches_page,
+        'query': query,
+        'category_filter': category_filter,
         'selected_batch_id': selected_batch_id,
         'has_analysis': any([
             current_skills_item,
@@ -428,6 +501,9 @@ def learning_roadmap(request):
             return redirect('roadmap')
 
     roadmap_history = list(LearningRoadmap.objects.filter(user=request.user).order_by('-created_at'))
+    roadmap_paginator = Paginator(roadmap_history, 5)
+    roadmap_page = roadmap_paginator.get_page(request.GET.get('page'))
+
     selected_id = request.GET.get('roadmap')
     if selected_id and str(selected_id).isdigit():
         roadmap = LearningRoadmap.objects.filter(user=request.user, pk=int(selected_id)).prefetch_related('weeks').first()
@@ -441,10 +517,33 @@ def learning_roadmap(request):
         'roadmap': roadmap,
         'weeks': weeks,
         'roadmap_history': roadmap_history,
+        'roadmap_page': roadmap_page,
         'completion_percentage': roadmap.completion_percentage if roadmap else 0,
         'has_roadmap': roadmap is not None and len(weeks) > 0,
     }
     return render(request, 'learning_roadmap.html', context)
+
+
+@login_required
+@require_POST
+def delete_recommendation_batch(request, batch_id):
+    """Delete a recommendation batch owned by the logged-in user."""
+    qs = Recommendation.objects.filter(user=request.user, batch_id=batch_id)
+    if not qs.exists():
+        get_object_or_404(Recommendation, user=request.user, batch_id=batch_id)
+    qs.delete()
+    messages.success(request, 'Recommendation batch deleted.')
+    return redirect('recommendations')
+
+
+@login_required
+@require_POST
+def delete_roadmap(request, roadmap_id):
+    """Delete a learning roadmap owned by the logged-in user."""
+    roadmap = get_object_or_404(LearningRoadmap, pk=roadmap_id, user=request.user)
+    roadmap.delete()
+    messages.success(request, 'Learning roadmap deleted.')
+    return redirect('roadmap')
 
 
 @login_required
@@ -496,3 +595,187 @@ def career_guidance(request):
         'has_guidance': guidance is not None,
     }
     return render(request, 'career_guidance.html', context)
+
+
+def _is_safe_http_url(url):
+    return isinstance(url, str) and (url.startswith('https://') or url.startswith('http://'))
+
+
+@login_required
+def resources_view(request):
+    """Browse retrieved YouTube, Wikipedia, and NSDC/Skill India resources with search, filter, and pagination."""
+    profile_obj, _ = Profile.objects.get_or_create(user=request.user)
+    latest_assessment = SkillAssessment.objects.filter(user=request.user).order_by('-created_at').first()
+
+    query = (request.GET.get('q') or '').strip()
+    source_filter = (request.GET.get('source') or 'all').strip().lower()
+
+    retrieved = retrieve_learning_resources(
+        skill_name=query or (latest_assessment.skill_name if latest_assessment else ''),
+        career_goal=profile_obj.career_goal,
+        interests=profile_obj.interests,
+        max_youtube=6,
+    )
+
+    items = []
+    seen_urls = set()
+
+    for yt in retrieved.get('youtube', []):
+        url = yt.get('link', '')
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            items.append({
+                'source': 'youtube',
+                'source_label': 'YouTube',
+                'title': yt.get('title', ''),
+                'subtitle': yt.get('channel', ''),
+                'description': '',
+                'thumbnail': yt.get('thumbnail', ''),
+                'url': url,
+                'last_verified': '',
+            })
+
+    for wiki in retrieved.get('wikipedia', []):
+        url = wiki.get('link', '')
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            items.append({
+                'source': 'wikipedia',
+                'source_label': 'Wikipedia',
+                'title': wiki.get('title', ''),
+                'subtitle': 'Encyclopedia Summary',
+                'description': wiki.get('summary', ''),
+                'thumbnail': '',
+                'url': url,
+                'last_verified': '',
+            })
+
+    for nsdc in SkillIndiaResource.objects.filter(is_active=True).order_by('title'):
+        if nsdc.official_url not in seen_urls:
+            seen_urls.add(nsdc.official_url)
+            items.append({
+                'source': 'nsdc',
+                'source_label': 'NSDC / Skill India',
+                'title': nsdc.title,
+                'subtitle': nsdc.organization,
+                'description': nsdc.description,
+                'thumbnail': '',
+                'url': nsdc.official_url,
+                'last_verified': nsdc.last_verified.isoformat(),
+            })
+
+    if query:
+        q_lower = query.lower()
+        items = [
+            it for it in items
+            if q_lower in it['title'].lower()
+            or q_lower in it['subtitle'].lower()
+            or q_lower in it['description'].lower()
+        ]
+    if source_filter in {'youtube', 'wikipedia', 'nsdc'}:
+        items = [it for it in items if it['source'] == source_filter]
+
+    bookmarked_urls = set(Bookmark.objects.filter(user=request.user).values_list('url', flat=True))
+    watched_urls = set(WatchedVideo.objects.filter(user=request.user).values_list('url', flat=True))
+    for it in items:
+        it['is_bookmarked'] = it['url'] in bookmarked_urls
+        it['is_watched'] = it['url'] in watched_urls
+
+    paginator = Paginator(items, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, 'resources.html', {
+        'page_obj': page_obj,
+        'query': query,
+        'source_filter': source_filter,
+        'total_count': paginator.count,
+    })
+
+
+@login_required
+def bookmarks_view(request):
+    """Display, search, filter, and paginate user bookmarks and watched videos."""
+    query = (request.GET.get('q') or '').strip()
+    source_filter = (request.GET.get('source') or 'all').strip().lower()
+
+    bookmarks_qs = Bookmark.objects.filter(user=request.user)
+    if query:
+        bookmarks_qs = bookmarks_qs.filter(Q(title__icontains=query) | Q(description__icontains=query))
+    if source_filter in {'youtube', 'wikipedia', 'nsdc', 'other'}:
+        bookmarks_qs = bookmarks_qs.filter(source=source_filter)
+
+    paginator = Paginator(bookmarks_qs, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    watched_qs = WatchedVideo.objects.filter(user=request.user)
+    if query:
+        watched_qs = watched_qs.filter(Q(title__icontains=query) | Q(channel__icontains=query))
+
+    return render(request, 'bookmarks.html', {
+        'page_obj': page_obj,
+        'watched_videos': watched_qs[:12],
+        'query': query,
+        'source_filter': source_filter,
+        'total_bookmarks': paginator.count,
+    })
+
+
+@login_required
+@require_POST
+def toggle_bookmark(request):
+    """Add or remove a resource bookmark owned by the logged-in user."""
+    url = (request.POST.get('url') or '').strip()
+    if not _is_safe_http_url(url):
+        messages.error(request, 'Invalid resource URL.')
+        return redirect(request.POST.get('next') or 'resources')
+
+    existing = Bookmark.objects.filter(user=request.user, url=url).first()
+    if existing:
+        existing.delete()
+        messages.success(request, 'Removed from bookmarks.')
+    else:
+        source = (request.POST.get('source') or 'other').strip().lower()
+        if source not in {'youtube', 'wikipedia', 'nsdc', 'other'}:
+            source = 'other'
+        Bookmark.objects.create(
+            user=request.user,
+            title=(request.POST.get('title') or 'Saved Resource')[:255],
+            url=url[:500],
+            source=source,
+            description=(request.POST.get('description') or '')[:1000],
+            thumbnail=(request.POST.get('thumbnail') or '')[:500],
+        )
+        messages.success(request, 'Saved to bookmarks.')
+
+    next_url = request.POST.get('next') or ''
+    if next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect('resources')
+
+
+@login_required
+@require_POST
+def toggle_watched_video(request):
+    """Mark or unmark a YouTube video as watched for the logged-in user."""
+    url = (request.POST.get('url') or '').strip()
+    if not _is_safe_http_url(url):
+        messages.error(request, 'Invalid video URL.')
+        return redirect(request.POST.get('next') or 'resources')
+
+    existing = WatchedVideo.objects.filter(user=request.user, url=url).first()
+    if existing:
+        existing.delete()
+        messages.success(request, 'Removed from watched videos.')
+    else:
+        WatchedVideo.objects.create(
+            user=request.user,
+            title=(request.POST.get('title') or 'YouTube Video')[:255],
+            url=url[:500],
+            channel=(request.POST.get('channel') or '')[:150],
+            thumbnail=(request.POST.get('thumbnail') or '')[:500],
+        )
+        messages.success(request, 'Marked video as watched.')
+
+    next_url = request.POST.get('next') or ''
+    if next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect('resources')

@@ -78,16 +78,42 @@
             </button>
         </form>
 
-        {% if batches|length > 1 %}
+        <form method="get" action="{% url 'recommendations' %}" class="card mb-4 flex flex-wrap gap-2 items-center">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search recommendations..." class="input flex-1 min-w-[160px]">
+            <button type="submit" class="button-secondary px-3 py-2 text-sm">Search</button>
+            {% if query %}
+                <a href="{% url 'recommendations' %}" class="text-xs text-[var(--accent)]">Reset</a>
+            {% endif %}
+        </form>
+
+        {% if batches %}
             <div class="card mb-6">
-                <p class="text-sm font-medium text-[var(--text-primary)] mb-2">Analysis History (Batches)</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <p class="text-sm font-medium text-[var(--text-primary)]">Analysis History (Batches)</p>
+                    {% if selected_batch_id %}
+                        <form method="post" action="{% url 'delete_recommendation_batch' selected_batch_id %}" onsubmit="return confirm('Delete this recommendation batch?');">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs px-2 py-1 rounded border border-[var(--error)] text-[var(--error)]">Delete Current Batch</button>
+                        </form>
+                    {% endif %}
+                </div>
                 <div class="flex flex-wrap gap-2">
-                    {% for b in batches|slice:":6" %}
-                        <a href="?batch={{ b.batch_id }}" class="text-xs px-3 py-1 rounded border border-[var(--border)] {% if b.batch_id == selected_batch_id %}font-semibold text-[var(--accent)]{% else %}text-[var(--text-secondary)]{% endif %}">
+                    {% for b in batches_page %}
+                        <a href="?batch={{ b.batch_id }}&q={{ query|urlencode }}" class="text-xs px-3 py-1 rounded border border-[var(--border)] {% if b.batch_id == selected_batch_id %}font-semibold text-[var(--accent)]{% else %}text-[var(--text-secondary)]{% endif %}">
                             {{ b.created_at|date:"M d, Y H:i" }}
                         </a>
                     {% endfor %}
                 </div>
+                {% if batches_page.has_other_pages %}
+                    <div class="flex gap-2 mt-3 text-xs">
+                        {% if batches_page.has_previous %}
+                            <a href="?page={{ batches_page.previous_page_number }}&q={{ query|urlencode }}" class="text-[var(--accent)]">← Newer</a>
+                        {% endif %}
+                        {% if batches_page.has_next %}
+                            <a href="?page={{ batches_page.next_page_number }}&q={{ query|urlencode }}" class="text-[var(--accent)]">Older →</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
             </div>
         {% endif %}
 

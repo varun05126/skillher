@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Assessment History - HerAscend{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6 mt-8 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-[var(--text-primary)]">Skill Assessment History</h1>
+            <p class="text-[var(--text-secondary)]">View, edit, or delete your past skill assessments ({{ total_count }} total)</p>
+        </div>
+        <a href="{% url 'assessment' %}" class="button-primary px-5 py-2">+ New Assessment</a>
+    </div>
+
+    <form method="get" action="{% url 'assessment_history' %}" class="card flex flex-wrap gap-3 items-center">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by skill or goal..." class="input flex-1 min-w-[200px]">
+        <select name="level" class="select w-auto min-w-[160px]">
+            <option value="">All Levels</option>
+            <option value="beginner" {% if level == 'beginner' %}selected{% endif %}>Beginner</option>
+            <option value="intermediate" {% if level == 'intermediate' %}selected{% endif %}>Intermediate</option>
+            <option value="advanced" {% if level == 'advanced' %}selected{% endif %}>Advanced</option>
+        </select>
+        <button type="submit" class="button-primary px-4 py-2">Filter</button>
+        {% if query or level %}
+            <a href="{% url 'assessment_history' %}" class="button-secondary px-4 py-2">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if page_obj.object_list %}
+        <div class="space-y-4">
+            {% for item in page_obj %}
+                <div class="card flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1 flex-1 min-w-[220px]">
+                        <div class="flex items-center gap-3">
+                            <h2 class="text-xl font-bold text-[var(--text-primary)]">{{ item.skill_name }}</h2>
+                            <span class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--accent)] capitalize">{{ item.get_self_rated_level_display }}</span>
+                        </div>
+                        <p class="text-sm text-[var(--text-secondary)]">
+                            Proficiency: <strong>{{ item.proficiency }}%</strong>
+                            {% if item.primary_goal %} • Goal: {{ item.primary_goal }}{% endif %}
+                        </p>
+                        <p class="text-xs text-[var(--text-secondary)]">Recorded {{ item.created_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{% url 'assessment_edit' item.id %}" class="button-secondary px-3 py-1.5 text-sm">Edit</a>
+                        <form method="post" action="{% url 'assessment_delete' item.id %}" onsubmit="return confirm('Delete this assessment?');">
+                            {% csrf_token %}
+                            <button type="submit" class="px-3 py-1.5 text-sm rounded border border-[var(--error)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition-colors">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+            <div class="flex justify-center items-center gap-3 pt-2">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&level={{ level|urlencode }}" class="button-secondary px-3 py-1 text-sm">Previous</a>
+                {% endif %}
+                <span class="text-sm text-[var(--text-secondary)]">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&level={{ level|urlencode }}" class="button-secondary px-3 py-1 text-sm">Next</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="card text-center py-10">
+            <p class="text-[var(--text-secondary)] mb-4">No assessments match your filter yet.</p>
+            <a href="{% url 'assessment' %}" class="button-primary px-5 py-2 inline-block">Take Skill Assessment</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

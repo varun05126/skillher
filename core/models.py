@@ -164,6 +164,50 @@ class AIRateLimit(models.Model):
         return f"{self.user.username} - {self.action}"
 
 
+class Bookmark(models.Model):
+    """User-saved learning resource bookmark."""
+
+    SOURCE_CHOICES = [
+        ('youtube', 'YouTube'),
+        ('wikipedia', 'Wikipedia'),
+        ('nsdc', 'NSDC / Skill India'),
+        ('other', 'Other'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookmarks')
+    title = models.CharField(max_length=255)
+    url = models.URLField(max_length=500)
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='other')
+    description = models.TextField(blank=True)
+    thumbnail = models.URLField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'url')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.title}"
+
+
+class WatchedVideo(models.Model):
+    """Tracks YouTube videos marked as watched by a user."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='watched_videos')
+    title = models.CharField(max_length=255)
+    url = models.URLField(max_length=500)
+    channel = models.CharField(max_length=150, blank=True)
+    thumbnail = models.URLField(max_length=500, blank=True)
+    watched_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'url')
+        ordering = ['-watched_at']
+
+    def __str__(self):
+        return f"{self.user.username} watched {self.title}"
+
+
 class ResourceCache(models.Model):
     """Database cache for public YouTube and Wikipedia query results."""
 

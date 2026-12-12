@@ -267,9 +267,11 @@
             <div class="hidden md:flex md:items-center md:space-x-6">
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Dashboard</a>
-                    <a href="{% url 'assessment' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Skill Assessment</a>
+                    <a href="{% url 'assessment_history' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Assessments</a>
                     <a href="{% url 'recommendations' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Recommendations</a>
                     <a href="{% url 'roadmap' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Roadmap</a>
+                    <a href="{% url 'resources' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Resources</a>
+                    <a href="{% url 'bookmarks' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Bookmarks</a>
                     <a href="{% url 'career_guidance' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Career Guidance</a>
                     <a href="{% url 'profile' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Profile</a>
                     <form method="post" action="{% url 'logout' %}" class="inline">
