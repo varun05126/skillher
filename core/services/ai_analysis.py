@@ -55,20 +55,35 @@ def parse_groq_json(response_text):
     return json.loads(text)
 
 
-def check_and_consume_ai_rate_limit(user, action='ai_generate', cooldown_seconds=AI_RATE_LIMIT_SECONDS):
-    """Enforce a cross-worker 1-per-2-minutes rate limit per user using the database."""
+def check_ai_rate_limit(user, action='ai_generate', cooldown_seconds=AI_RATE_LIMIT_SECONDS):
+    """Check whether user is within the 1-per-2-minutes rate limit without consuming it."""
+    now = timezone.now()
+    record = AIRateLimit.objects.filter(user=user, action=action).first()
+    if record:
+        elapsed = (now - record.last_requested_at).total_seconds()
+        if elapsed < cooldown_seconds:
+            remaining = max(1, int(cooldown_seconds - elapsed))
+            return False, remaining
+    return True, 0
+
+
+def record_ai_rate_limit(user, action='ai_generate'):
+    """Record a successful AI generation timestamp across all server workers."""
     now = timezone.now()
     with transaction.atomic():
-        record = AIRateLimit.objects.select_for_update().filter(user=user, action=action).first()
-        if record:
-            elapsed = (now - record.last_requested_at).total_seconds()
-            if elapsed < cooldown_seconds:
-                remaining = max(1, int(cooldown_seconds - elapsed))
-                return False, remaining
-            record.last_requested_at = now
-            record.save(update_fields=['last_requested_at'])
-        else:
-            AIRateLimit.objects.create(user=user, action=action, last_requested_at=now)
+        AIRateLimit.objects.update_or_create(
+            user=user,
+            action=action,
+            defaults={'last_requested_at': now},
+        )
+
+
+def check_and_consume_ai_rate_limit(user, action='ai_generate', cooldown_seconds=AI_RATE_LIMIT_SECONDS):
+    """Enforce a cross-worker 1-per-2-minutes rate limit per user using the database."""
+    allowed, remaining = check_ai_rate_limit(user, action=action, cooldown_seconds=cooldown_seconds)
+    if not allowed:
+        return False, remaining
+    record_ai_rate_limit(user, action=action)
     return True, 0
 
 

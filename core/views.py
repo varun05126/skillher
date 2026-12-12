@@ -34,10 +34,11 @@ from .models import (
     SkillAssessment,
 )
 from .services.ai_analysis import (
-    check_and_consume_ai_rate_limit,
+    check_ai_rate_limit,
     generate_career_guidance_batch,
     generate_recommendations_batch,
     generate_roadmap_batch,
+    record_ai_rate_limit,
 )
 from .services.resources import fetch_skill_india_resources, retrieve_learning_resources
 
@@ -83,7 +84,7 @@ def _prepare_ai_generation(request, redirect_name):
     if client is None:
         return None, redirect(redirect_name)
 
-    allowed, remaining = check_and_consume_ai_rate_limit(request.user, action='ai_generate')
+    allowed, remaining = check_ai_rate_limit(request.user, action='ai_generate')
     if not allowed:
         messages.warning(
             request,
@@ -309,6 +310,7 @@ def recommendations(request):
             batch_id = generate_recommendations_batch(
                 client, request.user, profile, latest_assessment, all_assessments, resources
             )
+            record_ai_rate_limit(request.user, action='ai_generate')
             messages.success(request, 'Generated new skills gap analysis and top skill recommendations.')
             return redirect(f"{reverse('recommendations')}?batch={batch_id}")
         except Exception as exc:
@@ -418,6 +420,7 @@ def learning_roadmap(request):
             roadmap = generate_roadmap_batch(
                 client, request.user, profile_obj, latest_assessment, all_assessments, resources
             )
+            record_ai_rate_limit(request.user, action='ai_generate')
             messages.success(request, f'Generated and saved your {roadmap.weeks.count()}-week learning roadmap!')
             return redirect(f"{reverse('roadmap')}?roadmap={roadmap.id}")
         except Exception as exc:
@@ -472,6 +475,7 @@ def career_guidance(request):
             guidance = generate_career_guidance_batch(
                 client, request.user, profile_obj, latest_assessment, all_assessments, resources
             )
+            record_ai_rate_limit(request.user, action='ai_generate')
             messages.success(request, 'Generated personalized AI career guidance.')
             return redirect(f"{reverse('career_guidance')}?guidance={guidance.id}")
         except Exception as exc:

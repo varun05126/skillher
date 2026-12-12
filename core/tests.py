@@ -666,7 +666,7 @@ class Phase3PartCAIOutputTests(TestCase):
         rate_limited = self.client.post(reverse('recommendations'), follow=True)
         self.assertContains(rate_limited, 'Please wait')
 
-        # After cooldown expires, failed Groq call keeps previous batch intact
+        # After cooldown expires, failed Groq call keeps previous batch intact AND does NOT consume cooldown
         AIRateLimit.objects.all().delete()
         with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
             'core.views.retrieve_learning_resources', return_value=self.sample_resources
@@ -675,6 +675,18 @@ class Phase3PartCAIOutputTests(TestCase):
             r_fail = self.client.post(reverse('recommendations'), follow=True)
         self.assertContains(r_fail, 'Previous results were kept')
         self.assertEqual(Recommendation.objects.filter(user=self.user).values('batch_id').distinct().count(), 1)
+        self.assertFalse(AIRateLimit.objects.filter(user=self.user).exists())
+
+        # User can immediately retry after a failed generation and succeed
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_choice = MagicMock()
+            mock_choice.message.content = json.dumps(payload1)
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+            r_retry = self.client.post(reverse('recommendations'), follow=True)
+        self.assertEqual(r_retry.status_code, 200)
+        self.assertEqual(Recommendation.objects.filter(user=self.user).values('batch_id').distinct().count(), 2)
 
     def test_roadmap_saved_in_db_and_week_completion_owner_checked(self):
         self.client.force_login(self.user)

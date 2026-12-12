@@ -78,6 +78,10 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Pre-Phase 4: Rate-Limit Fix & Real E2E Verification (branch `completion`)**
+  - Split `check_and_consume_ai_rate_limit` into `check_ai_rate_limit` + `record_ai_rate_limit` so failed AI generations never consume the user's 2-minute cooldown and always preserve previous results.
+  - Added retry-after-failure assertion in `core/tests.py`; all 28 tests pass.
+  - Ran real end-to-end flow (Wikipedia, NSDC, Groq Recommendations, Groq Roadmap + week toggle, Groq Career Guidance, Dashboard) and verified all saved links are subsets of retrieved links (`YOUTUBE_API_KEY` not yet present in `.env`, so YouTube returned `0` fallback).
 - **2026-12-12 — Phase 3 Part C & Pending Checks (branch `completion`)**
   - Added `CSRF_TRUSTED_ORIGINS` env parsing in `herascend/settings.py` and `.env.example`; verified `build.sh` (`collectstatic --no-input`, `migrate`, `createsuperuser --noinput || true`); added secret-safe YouTube error logging test.
   - Added `batch_id` + `metadata` on `Recommendation`, plus `LearningRoadmap`, `RoadmapWeek`, `CareerGuidance`, and `AIRateLimit` models (`core/models.py`, `core/admin.py`, migration `0008`).
