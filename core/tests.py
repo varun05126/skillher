@@ -901,3 +901,95 @@ class Phase4ACrudResourcesBookmarksTests(TestCase):
         self.client.force_login(self.other)
         other_bm = self.client.get(reverse('bookmarks'))
         self.assertNotContains(other_bm, 'YT Python')
+
+
+@override_settings(
+    SECURE_SSL_REDIRECT=False,
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+)
+class Phase4BAuthSettingsAccessibilityTests(TestCase):
+    def test_email_verification_not_required_allows_immediate_login_and_disables_reset(self):
+        with override_settings(EMAIL_VERIFICATION_REQUIRED=False):
+            reg = self.client.post(
+                reverse('register'),
+                {
+                    'full_name': 'Meera Nair',
+                    'username': 'meera',
+                    'email': 'meera@example.com',
+                    'password1': 'StrongPass123!',
+                    'password2': 'StrongPass123!',
+                },
+            )
+            self.assertRedirects(reg, reverse('login'))
+            self.assertEqual(len(mail.outbox), 0)
+
+            login_resp = self.client.post(
+                reverse('login'),
+                {'username': 'meera', 'password': 'StrongPass123!'},
+            )
+            self.assertRedirects(login_resp, reverse('dashboard'), fetch_redirect_response=False)
+
+            reset_get = self.client.get(reverse('password_reset'))
+            self.assertContains(reset_get, 'unavailable')
+            reset_post = self.client.post(reverse('password_reset'), {'email': 'meera@example.com'})
+            self.assertContains(reset_post, 'unavailable')
+            self.assertEqual(len(mail.outbox), 0)
+
+    def test_password_reset_and_change_password_and_delete_account(self):
+        user = User.objects.create_user(
+            username='kavya',
+            first_name='Kavya',
+            email='kavya@example.com',
+            password='OldStrongPass123!',
+        )
+        Profile.objects.create(user=user, email_verified=True)
+
+        # Password reset email sent when EMAIL_VERIFICATION_REQUIRED=True
+        with override_settings(EMAIL_VERIFICATION_REQUIRED=True):
+            pr = self.client.post(reverse('password_reset'), {'email': 'kavya@example.com'})
+            self.assertRedirects(pr, reverse('password_reset_done'))
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertIn('/reset/', mail.outbox[0].body)
+
+        # Change password while logged in
+        self.client.force_login(user)
+        pc = self.client.post(
+            reverse('password_change'),
+            {
+                'old_password': 'OldStrongPass123!',
+                'new_password1': 'NewStrongPass456!',
+                'new_password2': 'NewStrongPass456!',
+            },
+        )
+        self.assertRedirects(pc, reverse('password_change_done'))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('NewStrongPass456!'))
+
+        # Settings & wrong password does not delete account
+        settings_resp = self.client.get(reverse('settings'))
+        self.assertEqual(settings_resp.status_code, 200)
+        bad_del = self.client.post(reverse('delete_account'), {'password': 'WrongPassword'}, follow=True)
+        self.assertContains(bad_del, 'Incorrect password')
+        self.assertTrue(User.objects.filter(pk=user.id).exists())
+
+        # Correct password deletes account
+        ok_del = self.client.post(reverse('delete_account'), {'password': 'NewStrongPass456!'})
+        self.assertRedirects(ok_del, reverse('home'))
+        self.assertFalse(User.objects.filter(pk=user.id).exists())
+
+    def test_privacy_mobile_menu_accessibility_and_admin_registrations(self):
+        from django.contrib import admin
+        from django.apps import apps
+
+        priv = self.client.get(reverse('privacy'))
+        self.assertEqual(priv.status_code, 200)
+        self.assertContains(priv, 'Privacy Policy')
+        self.assertContains(priv, 'id="mobile-menu-toggle"')
+        self.assertContains(priv, 'id="mobile-menu"')
+        self.assertContains(priv, 'aria-expanded="false"')
+        self.assertContains(priv, 'Skip to content')
+        self.assertContains(priv, 'id="main-content"')
+
+        core_models = apps.get_app_config('core').get_models()
+        for model in core_models:
+            self.assertIn(model, admin.site._registry, f'{model.__name__} is not registered in admin')

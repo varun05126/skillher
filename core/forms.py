@@ -1,6 +1,7 @@
 import re
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -49,6 +50,8 @@ class BootstrapAuthenticationForm(AuthenticationForm):
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
+        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+            return
         try:
             profile = user.profile
         except Profile.DoesNotExist:
@@ -117,11 +120,22 @@ class BootstrapUserCreationForm(UserCreationForm):
         user.email = self.cleaned_data['email']
         if commit:
             user.save()
+            verified_default = not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True)
             Profile.objects.update_or_create(
                 user=user,
-                defaults={'email_verified': False},
+                defaults={'email_verified': verified_default},
             )
         return user
+
+
+class DeleteAccountForm(forms.Form):
+    password = forms.CharField(
+        label='Confirm Password',
+        widget=forms.PasswordInput(attrs={
+            'class': 'input w-full px-4 py-2',
+            'placeholder': 'Enter your current password to confirm'
+        })
+    )
 
 
 class ResendVerificationForm(forms.Form):

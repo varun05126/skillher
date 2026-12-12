@@ -147,6 +147,7 @@ LOGOUT_REDIRECT_URL = 'login'
 GROQ_MODEL = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b').strip() or 'openai/gpt-oss-120b'
 
 # Email configuration (console backend locally; SMTP in production with explicit error if unconfigured)
+EMAIL_VERIFICATION_REQUIRED = os.environ.get('EMAIL_VERIFICATION_REQUIRED', 'True') == 'True'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
 if DEBUG:
     EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or 'django.core.mail.backends.console.EmailBackend'

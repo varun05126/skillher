@@ -6,9 +6,11 @@ import re
 import groq
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.views import PasswordResetView
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -23,6 +25,7 @@ from django.views.decorators.http import require_POST
 from .forms import (
     BootstrapAuthenticationForm,
     BootstrapUserCreationForm,
+    DeleteAccountForm,
     ProfileForm,
     ResendVerificationForm,
     SkillAssessmentForm,
@@ -146,6 +149,9 @@ class RegisterView(View):
         form = BootstrapUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+                messages.success(request, 'Registration successful! You can now log in.')
+                return redirect('login')
             try:
                 _send_verification_email(request, user)
             except Exception as exc:
@@ -752,6 +758,64 @@ def toggle_bookmark(request):
     return redirect('resources')
 
 
+class HerAscendPasswordResetView(PasswordResetView):
+    """Password reset view that reports when email delivery is unavailable."""
+
+    template_name = 'password_reset_form.html'
+    email_template_name = 'registration/password_reset_email.html'
+    subject_template_name = 'registration/password_reset_subject.txt'
+
+    def _email_available(self):
+        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+            return False
+        if settings.EMAIL_BACKEND.endswith('smtp.EmailBackend') and not getattr(settings, 'EMAIL_HOST', ''):
+            return False
+        return True
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['email_available'] = self._email_available()
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        if not self._email_available():
+            messages.error(request, 'Password reset via email is currently unavailable.')
+            return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})
+        return super().post(request, *args, **kwargs)
+
+
+@login_required
+def settings_view(request):
+    """Account settings page with profile/password links and account deletion."""
+    profile_obj, _ = Profile.objects.get_or_create(user=request.user)
+    delete_form = DeleteAccountForm()
+    return render(request, 'settings.html', {
+        'profile': profile_obj,
+        'delete_form': delete_form,
+    })
+
+
+@login_required
+@require_POST
+def delete_account(request):
+    """Verify password and permanently delete the logged-in user's account."""
+    form = DeleteAccountForm(request.POST)
+    if not form.is_valid() or not request.user.check_password(form.cleaned_data['password']):
+        messages.error(request, 'Incorrect password. Your account was not deleted.')
+        return redirect('settings')
+
+    user = request.user
+    logout(request)
+    user.delete()
+    messages.success(request, 'Your account and associated data have been permanently deleted.')
+    return redirect('home')
+
+
+def privacy_view(request):
+    """Public privacy and AI data handling policy page."""
+    return render(request, 'privacy.html')
+
+
 @login_required
 @require_POST
 def toggle_watched_video(request):
@@ -779,3 +843,61 @@ def toggle_watched_video(request):
     if next_url.startswith('/'):
         return redirect(next_url)
     return redirect('resources')
+
+
+class HerAscendPasswordResetView(PasswordResetView):
+    """Password reset view that reports when email delivery is unavailable."""
+
+    template_name = 'password_reset_form.html'
+    email_template_name = 'registration/password_reset_email.html'
+    subject_template_name = 'registration/password_reset_subject.txt'
+
+    def _email_available(self):
+        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True):
+            return False
+        if settings.EMAIL_BACKEND.endswith('smtp.EmailBackend') and not getattr(settings, 'EMAIL_HOST', ''):
+            return False
+        return True
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['email_available'] = self._email_available()
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        if not self._email_available():
+            messages.error(request, 'Password reset via email is currently unavailable.')
+            return render(request, self.template_name, {'form': self.get_form(), 'email_available': False})
+        return super().post(request, *args, **kwargs)
+
+
+@login_required
+def settings_view(request):
+    """Account settings page with profile/password links and account deletion."""
+    profile_obj, _ = Profile.objects.get_or_create(user=request.user)
+    delete_form = DeleteAccountForm()
+    return render(request, 'settings.html', {
+        'profile': profile_obj,
+        'delete_form': delete_form,
+    })
+
+
+@login_required
+@require_POST
+def delete_account(request):
+    """Verify password and permanently delete the logged-in user's account."""
+    form = DeleteAccountForm(request.POST)
+    if not form.is_valid() or not request.user.check_password(form.cleaned_data['password']):
+        messages.error(request, 'Incorrect password. Your account was not deleted.')
+        return redirect('settings')
+
+    user = request.user
+    logout(request)
+    user.delete()
+    messages.success(request, 'Your account and associated data have been permanently deleted.')
+    return redirect('home')
+
+
+def privacy_view(request):
+    """Public privacy and AI data handling policy page."""
+    return render(request, 'privacy.html')
