@@ -1117,3 +1117,13 @@ class Step1EmailRelayTests(TestCase):
             resend_ok = self.client.post(reverse('resend_verification'), {'email': 'tara@example.com'}, follow=True)
             self.assertEqual(mock_post.call_count, 1)
             self.assertContains(resend_ok, 'new verification link has been sent')
+
+    def test_deploy_support_python_version_and_no_root_package_json(self):
+        py_ver = (settings.BASE_DIR / '.python-version').read_text(encoding='utf-8').strip()
+        self.assertTrue(py_ver.startswith('3.13'))
+        self.assertFalse((settings.BASE_DIR / 'package.json').exists())
+
+        build_sh = (settings.BASE_DIR / 'build.sh').read_text(encoding='utf-8')
+        self.assertIn('pip install -r requirements.txt', build_sh)
+        self.assertIn('python manage.py collectstatic --no-input', build_sh)
+        self.assertIn('python manage.py migrate', build_sh)

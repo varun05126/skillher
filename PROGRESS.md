@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Step A — Deploy Now (Completed & merged to `main`)
-- **Current Task:** Step A complete; waiting for user confirmation of Render/Vercel deploy before starting Step B (Security)
-- **Next Step:** Upon user confirmation of deploy, begin **Step B: Security** on `completion` branch
-- **Stopped At:** End of Step A (merged `completion` → `main` and pushed `main`)
+- **Current Phase:** Step A — Deploy Support (Completed on `completion` branch)
+- **Current Task:** Step A complete; asking user before merging `completion` into `main`
+- **Next Step:** Merge `completion` into `main` if user approves, then proceed to **Step B: Security**
+- **Stopped At:** End of Step A (Deploy Support) on branch `completion` (39/39 tests passing)
 
 ---
 
@@ -79,6 +79,10 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Step A: Deploy Support (branch `completion`)**
+  - Updated `MASTER_PROMPT.md` and added `.python-version` (`3.13.2`).
+  - Verified no root `package.json` exists (so `email-relay/package.json` does not trigger Node detection on Render Python build) and `build.sh` runs `pip install -r requirements.txt`, `collectstatic --no-input`, and `migrate`.
+  - Added `test_deploy_support_python_version_and_no_root_package_json`; all 39 tests pass and secret scan is clean.
 - **2026-12-12 — Step A: Deploy Now (branch `completion` → merged to `main`)**
   - Updated `core/views.py` (`RegisterView` & `resend_verification`) so failed email delivery when `EMAIL_VERIFICATION_REQUIRED=True` keeps the account unverified (`email_verified=False`), displays a clear error, and allows resend.
   - Added `.vercel/` and `email-relay/.vercel/` to `.gitignore`; updated `Step1EmailRelayTests` in `core/tests.py`.
