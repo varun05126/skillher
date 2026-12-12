@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Step 1 — Merge (Completed & pushed to `main`)
-- **Current Task:** Merged `completion` into `main` (including `.python-version` `3.13.2`); awaiting user confirmation that live site works
-- **Next Step:** Upon user confirmation of live site, begin **Step 2: Security** on `completion` branch
-- **Stopped At:** End of Step 1 (Merge) — awaiting live site confirmation
+- **Current Phase:** Phase 1 — Full QA and Fix (Completed on `completion` branch)
+- **Current Task:** Phase 1 complete; awaiting user approval to start Phase 2 (Security)
+- **Next Step:** Upon user approval, begin **Phase 2: Security** on `completion` branch
+- **Stopped At:** End of Phase 1 (Full QA and Fix) on branch `completion` (42/42 tests passing)
 
 ---
 
@@ -79,6 +79,10 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 1: Full QA and Fix (branch `completion`)**
+  - Replaced `MASTER_PROMPT.md` and ran full QA route/admin/edge-case probe on an isolated temporary SQLite test DB.
+  - Fixed 7 discovered bugs: invalid `?batch=` UUID 500 crash (`core/views.py`), missing `.textarea` & `select option` dark mode CSS (`base.html`), `pageshow` `bfcache` disabled-button reset (`base.html`), hardcoded `bg-white/50` in dark mode (`home.html`), integer/string choice persistence on error (`assessment.html`), and empty-search state (`recommendations.html`).
+  - Added 3 regression tests in `Phase1QARegressionTests`; all 42 tests pass and secret scan is clean.
 - **2026-12-12 — Step 1: Merge (branch `completion` → `main`)**
   - Updated `MASTER_PROMPT.md` and `PROGRESS.md`, ran all 39 tests (`OK`) and secret scan (`clean`), merged `completion` into `main` (`--no-ff`), and pushed `main`.
 - **2026-12-12 — Step A: Deploy Support (branch `completion`)**

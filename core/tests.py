@@ -1127,3 +1127,54 @@ class Step1EmailRelayTests(TestCase):
         self.assertIn('pip install -r requirements.txt', build_sh)
         self.assertIn('python manage.py collectstatic --no-input', build_sh)
         self.assertIn('python manage.py migrate', build_sh)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Phase1QARegressionTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='qa_fix_user', email='qafix@example.com', password='StrongPass123!')
+        Profile.objects.create(
+            user=self.user,
+            education='BTech',
+            interests='Python',
+            career_goal='Developer',
+            experience_level='beginner',
+            email_verified=True,
+        )
+
+    def test_invalid_batch_uuid_and_empty_search_state(self):
+        Recommendation.objects.create(user=self.user, title='Career Readiness', description='60%', source='groq_analysis')
+        self.client.force_login(self.user)
+
+        bad_uuid = self.client.get(reverse('recommendations'), {'batch': 'not-a-uuid'})
+        self.assertEqual(bad_uuid.status_code, 200)
+        self.assertContains(bad_uuid, '60%')
+
+        no_match = self.client.get(reverse('recommendations'), {'q': 'nonexistent_xyz_term'})
+        self.assertEqual(no_match.status_code, 200)
+        self.assertContains(no_match, 'No recommendations match')
+        self.assertContains(no_match, 'Reset Search')
+
+    def test_dark_mode_textarea_select_home_and_bfcache_reset(self):
+        home_resp = self.client.get(reverse('home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertNotContains(home_resp, 'bg-white/50')
+        self.assertContains(home_resp, '[data-theme="dark"] .textarea')
+        self.assertContains(home_resp, '[data-theme="dark"] select option')
+        self.assertContains(home_resp, "window.addEventListener('pageshow'")
+
+    def test_assessment_preserves_integer_choice_selection_on_error(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            reverse('assessment'),
+            {
+                'skill_name': '',
+                'self_rated_level': 'intermediate',
+                'years_of_experience': '2',
+                'confidence_level': '4',
+                'proficiency': '55',
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '<option value="2" selected>')
+        self.assertContains(resp, '<option value="4" selected>')

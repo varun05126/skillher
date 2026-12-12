@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+import uuid
 
 import groq
 from django.conf import settings
@@ -417,7 +418,15 @@ def recommendations(request):
     batch_paginator = Paginator(batches, 5)
     batches_page = batch_paginator.get_page(request.GET.get('page'))
 
-    selected_batch_id = request.GET.get('batch') or (batches[0]['batch_id'] if batches else None)
+    raw_batch = (request.GET.get('batch') or '').strip()
+    selected_batch_id = None
+    if raw_batch:
+        try:
+            selected_batch_id = str(uuid.UUID(raw_batch))
+        except ValueError:
+            selected_batch_id = None
+    if not selected_batch_id and batches:
+        selected_batch_id = batches[0]['batch_id']
     analysis_items = (
         Recommendation.objects.filter(user=request.user, batch_id=selected_batch_id).order_by('title')
         if selected_batch_id

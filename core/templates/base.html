@@ -75,14 +75,21 @@
 
         [data-theme="dark"] .input-field,
         [data-theme="dark"] .input,
+        [data-theme="dark"] .textarea,
         [data-theme="dark"] select {
             background-color: rgba(255,255,255,0.08);
             border-color: rgba(255,255,255,0.2);
             color: var(--text-primary);
         }
 
+        [data-theme="dark"] select option {
+            background-color: #161829;
+            color: #E0E0E0;
+        }
+
         [data-theme="dark"] .input-field:focus,
         [data-theme="dark"] .input:focus,
+        [data-theme="dark"] .textarea:focus,
         [data-theme="dark"] select:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 3px rgba(79,158,255,0.3);
@@ -168,6 +175,7 @@
 
         .input-field,
         .input,
+        .textarea,
         select {
             width: 100%;
             padding: 0.75rem 1rem;
@@ -180,6 +188,7 @@
 
         .input-field:focus,
         .input:focus,
+        .textarea:focus,
         select:focus {
             outline: none;
             border-color: var(--accent);
@@ -412,11 +421,28 @@
                 form.dataset.submitting = 'true';
                 const submitBtn = form.querySelector('button[type="submit"]');
                 if (submitBtn) {
+                    if (!submitBtn.dataset.originalText) {
+                        submitBtn.dataset.originalText = submitBtn.textContent;
+                    }
                     submitBtn.disabled = true;
                     submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
                     submitBtn.textContent = submitBtn.dataset.loadingText || 'Generating... Please wait';
                 }
             });
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                document.querySelectorAll('form[data-loading-form]').forEach((form) => {
+                    form.dataset.submitting = 'false';
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn && submitBtn.dataset.originalText) {
+                        submitBtn.disabled = false;
+                        submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                        submitBtn.textContent = submitBtn.dataset.originalText;
+                    }
+                });
+            }
         });
     </script>
 </body>

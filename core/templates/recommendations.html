@@ -263,16 +263,23 @@
 
     {% else %}
         <div class="card p-6 text-center">
-            <p class="text-[var(--text-secondary)]">No skills analysis yet. Complete an assessment to get your personalized skills gap analysis.</p>
-            <form method="post" action="{% url 'recommendations' %}" data-loading-form>
-                {% csrf_token %}
-                <button type="submit" class="button-primary w-full py-2 mt-4" data-loading-text="Generating analysis...">
-                    Generate Skills Analysis
-                </button>
-            </form>
-            <a href="{% url 'assessment' %}" class="button-secondary w-full block py-2 mt-2">
-                Take Skill Assessment
-            </a>
+            {% if query %}
+                <p class="text-[var(--text-secondary)]">No recommendations match "{{ query }}".</p>
+                <a href="{% url 'recommendations' %}" class="button-secondary w-full block py-2 mt-4">
+                    Reset Search
+                </a>
+            {% else %}
+                <p class="text-[var(--text-secondary)]">No skills analysis yet. Complete an assessment to get your personalized skills gap analysis.</p>
+                <form method="post" action="{% url 'recommendations' %}" data-loading-form>
+                    {% csrf_token %}
+                    <button type="submit" class="button-primary w-full py-2 mt-4" data-loading-text="Generating analysis...">
+                        Generate Skills Analysis
+                    </button>
+                </form>
+                <a href="{% url 'assessment' %}" class="button-secondary w-full block py-2 mt-2">
+                    Take Skill Assessment
+                </a>
+            {% endif %}
         </div>
     {% endif %}
 </div>
