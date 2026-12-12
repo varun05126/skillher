@@ -1,17 +1,54 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth import login
-from django.contrib.auth.views import LoginView, LogoutView
-from django.contrib.auth.decorators import login_required
-from django.urls import reverse_lazy
-from django.views import View
-from django.contrib import messages
-from django.conf import settings
-from .models import Profile, SkillAssessment, Recommendation
-from .forms import BootstrapUserCreationForm, BootstrapAuthenticationForm, SkillAssessmentForm, ProfileForm
-import os
 import json
-import groq
+import logging
+import os
+import re
 from datetime import datetime
+
+import groq
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.views import View
+
+from .forms import (
+    BootstrapAuthenticationForm,
+    BootstrapUserCreationForm,
+    ProfileForm,
+    SkillAssessmentForm,
+)
+from .models import Profile, Recommendation, SkillAssessment
+
+logger = logging.getLogger(__name__)
+
+
+def _get_groq_client(request):
+    """Return an initialized Groq client or None if GROQ_API_KEY is missing."""
+    api_key = os.environ.get('GROQ_API_KEY', '').strip()
+    if not api_key:
+        logger.warning('GROQ_API_KEY is not configured.')
+        messages.error(request, 'AI service is not configured. Please contact support or set GROQ_API_KEY.')
+        return None
+    return groq.Groq(api_key=api_key, timeout=30.0)
+
+
+def _handle_groq_error(request, exc, action_label):
+    """Log an AI/API failure and show a safe, user-friendly error message."""
+    logger.exception('Groq %s error: %s', action_label, exc)
+    error_msg = str(exc).lower()
+    if isinstance(exc, json.JSONDecodeError):
+        messages.error(request, 'AI service returned an unexpected format. Please try again.')
+    elif isinstance(exc, groq.AuthenticationError) or 'api_key' in error_msg or 'authentication' in error_msg:
+        messages.error(request, 'Authentication error with AI service. Please contact support.')
+    elif isinstance(exc, groq.RateLimitError) or 'rate limit' in error_msg or '429' in error_msg:
+        messages.error(request, 'AI service is temporarily busy. Please try again in a few moments.')
+    elif isinstance(exc, groq.APITimeoutError) or 'timeout' in error_msg:
+        messages.error(request, 'Request timed out. Please try again.')
+    elif isinstance(exc, (groq.APIConnectionError, groq.APIError)):
+        messages.error(request, f'Unable to reach AI service to {action_label}. Please try again later.')
+    else:
+        messages.error(request, f'Unable to {action_label} at this time. Please try again later.')
 
 class RegisterView(View):
     template_name = 'register.html'
@@ -160,12 +197,11 @@ def recommendations(request):
         Make the content personalized, actionable, and based on the assessment data provided.
         """
 
+        client = _get_groq_client(request)
+        if client is None:
+            return redirect('recommendations')
+
         try:
-            # Initialize Groq client
-            api_key = os.environ.get('GROQ_API_KEY')
-            if settings.DEBUG:
-                print(f"DEBUG: GROQ_API_KEY present: {bool(api_key)}")
-            client = groq.Groq(api_key=api_key)
             # Call the Groq API
             chat_completion = client.chat.completions.create(
                 messages=[
@@ -273,18 +309,7 @@ def recommendations(request):
                 messages.warning(request, 'Could not generate complete analysis. Please try again.')
 
         except Exception as e:
-            if settings.DEBUG:
-                print(f"Groq error: {e}")
-            # Provide user-friendly error messages
-            error_msg = str(e)
-            if "api_key" in error_msg.lower() or "authentication" in error_msg.lower():
-                messages.error(request, 'Authentication error with AI service. Please contact support.')
-            elif "rate limit" in error_msg.lower():
-                messages.error(request, 'AI service is temporarily busy. Please try again in a few moments.')
-            elif "timeout" in error_msg.lower():
-                messages.error(request, 'Request timed out. Please try again.')
-            else:
-                messages.error(request, 'Unable to generate analysis at this time. Please try again later.')
+            _handle_groq_error(request, e, 'generate analysis')
 
         return redirect('recommendations')
 
@@ -311,11 +336,18 @@ def recommendations(request):
         elif item.title == "Next Steps":
             next_steps_item = item
 
+    career_readiness_pct = 0
+    if career_readiness_item and career_readiness_item.description:
+        match = re.search(r'(\d+)', career_readiness_item.description)
+        if match:
+            career_readiness_pct = max(0, min(100, int(match.group(1))))
+
     context = {
         'current_skills_item': current_skills_item,
         'missing_skills_item': missing_skills_item,
         'recommended_skills_item': recommended_skills_item,
         'career_readiness_item': career_readiness_item,
+        'career_readiness_pct': career_readiness_pct,
         'next_steps_item': next_steps_item,
         'has_analysis': any([current_skills_item, missing_skills_item, recommended_skills_item, career_readiness_item, next_steps_item]),
     }
@@ -400,12 +432,11 @@ def learning_roadmap(request):
         Make the progression logical, starting with foundational concepts and building to advanced topics that align with the user's career goal.
         """
 
+        client = _get_groq_client(request)
+        if client is None:
+            return redirect('roadmap')
+
         try:
-            # Initialize Groq client
-            api_key = os.environ.get('GROQ_API_KEY')
-            if settings.DEBUG:
-                print(f"DEBUG: GROQ_API_KEY present: {bool(api_key)}")
-            client = groq.Groq(api_key=api_key)
             # Call the Groq API
             chat_completion = client.chat.completions.create(
                 messages=[
@@ -465,20 +496,9 @@ def learning_roadmap(request):
             messages.success(request, f'Generated your personalized learning roadmap with {len(cleaned_steps)} steps!')
 
         except Exception as e:
-            if settings.DEBUG:
-                print(f"Groq error: {e}")
-            # Provide user-friendly error messages
-            error_msg = str(e)
-            if "api_key" in error_msg.lower() or "authentication" in error_msg.lower():
-                messages.error(request, 'Authentication error with AI service. Please contact support.')
-            elif "rate limit" in error_msg.lower():
-                messages.error(request, 'AI service is temporarily busy. Please try again in a few moments.')
-            elif "timeout" in error_msg.lower():
-                messages.error(request, 'Request timed out. Please try again.')
-            else:
-                messages.error(request, 'Unable to generate roadmap at this time. Please try again later.')
+            _handle_groq_error(request, e, 'generate roadmap')
 
-        return redirect('learning_roadmap')
+        return redirect('roadmap')
 
     # GET request: show the learning roadmap
     # Get roadmap from session if available, otherwise show empty state

@@ -132,7 +132,7 @@
         <!-- Formal Training -->
         <div class="mb-6 flex items-start">
             <div class="flex items-center h-5">
-                <input id="{{ form.formal_training.id_for_label }}" name="formal_training" type="checkbox" class="checkbox w-4 h-4 text-[var(--accent)] border-[var(--border)] rounded focus:ring-2 focus:ring-[var(--accent)]/20">
+                <input id="{{ form.formal_training.id_for_label }}" name="formal_training" type="checkbox" class="checkbox w-4 h-4 text-[var(--accent)] border-[var(--border)] rounded focus:ring-2 focus:ring-[var(--accent)]/20" {% if form.formal_training.value %}checked{% endif %}>
             </div>
             <div class="ml-3 text-sm">
                 <label for="{{ form.formal_training.id_for_label }}" class="block mb-2 font-medium text-[var(--text-primary)]">

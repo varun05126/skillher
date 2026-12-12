@@ -269,8 +269,12 @@
                     <a href="{% url 'dashboard' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Dashboard</a>
                     <a href="{% url 'assessment' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Skill Assessment</a>
                     <a href="{% url 'recommendations' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Recommendations</a>
+                    <a href="{% url 'roadmap' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Roadmap</a>
                     <a href="{% url 'profile' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Profile</a>
-                    <a href="{% url 'logout' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Logout</a>
+                    <form method="post" action="{% url 'logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors bg-transparent border-0 p-0 cursor-pointer font-inherit">Logout</button>
+                    </form>
                     <button id="theme-toggle" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors p-1 rounded" aria-label="Toggle dark mode">
                         🌙
                     </button>

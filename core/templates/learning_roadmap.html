@@ -8,17 +8,19 @@
     <p class="text-center mb-8 text-[var(--text-secondary)]">A personalized path to achieve your career goals</p>
 
     {% if has_roadmap %}
-        <div class="mb-8">
-            <a href="{% url 'roadmap' %}"
-               class="button-primary inline-flex items-center px-4 py-2 mr-2 flex-wrap">
-                Refresh Roadmap
-            </a>
+        <div class="mb-8 flex flex-wrap gap-2">
+            <form method="post" action="{% url 'roadmap' %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="button-primary inline-flex items-center px-4 py-2">
+                    Refresh Roadmap
+                </button>
+            </form>
             <a href="{% url 'assessment' %}"
-               class="button-secondary inline-flex items-center px-4 py-2 mr-2 flex-wrap">
+               class="button-secondary inline-flex items-center px-4 py-2">
                 Update Skills Assessment
             </a>
             <a href="{% url 'profile' %}"
-               class="button-secondary inline-flex items-center px-4 py-2 flex-wrap">
+               class="button-secondary inline-flex items-center px-4 py-2">
                 Update Career Goals
             </a>
         </div>
@@ -46,7 +48,7 @@
                     </div>
 
                     <!-- Step Content -->
-                    <div class="ml-8 bg-white rounded-lg shadow-md p-6">
+                    <div class="ml-8 card p-6">
                         <div class="flex items-start space-x-4">
                             <div class="flex-shrink-0 w-10 h-10 bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center rounded-full">
                                 📚
@@ -108,8 +110,16 @@
             </p>
 
             <div class="space-y-4">
+                {% if latest_assessment %}
+                    <form method="post" action="{% url 'roadmap' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="button-primary w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center">
+                            Generate Learning Roadmap
+                        </button>
+                    </form>
+                {% endif %}
                 <a href="{% url 'assessment' %}"
-                   class="button-primary w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center">
+                   class="{% if latest_assessment %}button-secondary{% else %}button-primary{% endif %} w-full mx-auto max-w-xl px-6 py-3 flex items-center justify-center">
                     Take Skills Assessment
                 </a>
 

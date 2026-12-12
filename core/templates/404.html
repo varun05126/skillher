@@ -10,7 +10,7 @@
         <p class="text-[var(--text-secondary)] mb-6">
             We’re sorry, but the page you were looking for doesn’t exist.
         </p>
-        <a href="{% url 'dashboard' %}" class="button-primary px-6 py-3">
+        <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="button-primary px-6 py-3">
             Go Home
         </a>
     </div>

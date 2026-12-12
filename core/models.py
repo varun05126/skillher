@@ -69,6 +69,7 @@ class Recommendation(models.Model):
     description = models.TextField()
     SOURCE_CHOICES = [
         ('groq_ai', 'Groq AI'),
+        ('groq_analysis', 'Groq Analysis'),
     ]
     source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='groq_ai')
     created_at = models.DateTimeField(auto_now_add=True)

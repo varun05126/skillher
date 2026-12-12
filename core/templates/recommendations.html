@@ -138,7 +138,7 @@
                             <p class="text-3xl font-bold text-[var(--accent)]">{{ career_readiness_item.description }}</p>
                             <div class="w-full bg-[var(--border)] rounded-full h-2.5 mt-2">
                                 <div class="bg-[var(--gradient-start)] h-2.5 rounded-full transition-all duration-750"
-                                     style="width: {{ career_readiness_item.description|replace:'%':'|slice:%22:-1,%22-1%22|replace:'%22',''|replace:' ',''|int }}%"></div>
+                                     style="width: {{ career_readiness_pct }}%"></div>
                             </div>
                             <p class="text-sm text-[var(--text-secondary)]">Based on your assessment and goals</p>
                         </div>
@@ -178,7 +178,7 @@
             </a>
 
             <a href="{% url 'profile' %}"
-               class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover-bg-[var(--border)]/50 transition-colors">
+               class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover:bg-[var(--border)]/50 transition-colors">
                 <div class="flex items-center gap-3">
                     <div class="text-2xl text-[var(--accent)]">👤</div>
                     <div>

@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 0 — Audit
-- **Current Task:** Phase 0 Audit complete; awaiting user approval to start Phase 1
-- **Next Step:** Upon user approval, begin **Phase 1: Rename to HerAscend** (Task 1.1: Rename Django project package `skillher/` → `herascend/` and update `manage.py`, `Procfile`, `build.sh`, `wsgi.py`, `asgi.py`, `settings.py`, `urls.py`, then Task 1.2: Rename brand references in templates, prompts, and docs)
-- **Stopped At:** End of Phase 0 Audit (awaiting approval before Phase 1)
+- **Current Phase:** Phase 2 — Fix (Completed)
+- **Current Task:** Phase 2 complete; awaiting user approval to start Phase 1 (Rename to HerAscend)
+- **Next Step:** Upon user approval, begin **Phase 1: Rename to HerAscend** on `completion` branch (and notify user of the new Render start command before anything is merged into `main`)
+- **Stopped At:** End of Phase 2 on branch `completion` (all 10 regression tests passing)
 
 ---
 
@@ -21,11 +21,11 @@
 - [ ] Rename brand references in page titles, navbar, templates, AI prompts, and `.md` docs (noting Render/GitHub manual steps for user)
 
 ### Phase 2: Fix
-- [ ] Remove `db.sqlite3` from Git tracking (`git rm --cached`) and keep ignored in `.gitignore` (after confirming test-only contents with user)
-- [ ] Fix `SECRET_KEY` (no fallback in production when `DEBUG=False`) and `DATABASE_URL` PostgreSQL configuration
-- [ ] Fix `logs/django.log` startup crash when `DEBUG=True`, default `DEBUG` / `SECURE_SSL_REDIRECT` local behavior, `LOGIN_URL`, and missing `static/` dir warning
-- [ ] Fix dark mode on `500.html` (and missing `403.html` / unauthenticated `404.html` link)
-- [ ] Fix existing broken routes/templates (`recommendations.html` `TemplateSyntaxError`, `learning_roadmap` `NoReverseMatch`, `LogoutView` POST form, `home.html` & `profile.html` broken HTML/classes) and handle AI/API errors gracefully without crashing
+- [x] Remove `db.sqlite3` from Git tracking (`git rm --cached`) and keep ignored in `.gitignore` (backed up to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`)
+- [x] Fix `SECRET_KEY` (no fallback in production when `DEBUG=False`) and `DATABASE_URL` PostgreSQL configuration
+- [x] Fix `logs/django.log` startup crash when `DEBUG=True`, load `.env` via `python-dotenv`, `LOGIN_URL`, `SECURE_PROXY_SSL_HEADER`, and `staticfiles.W004`
+- [x] Fix dark mode on `500.html`, `404.html` home link, and add `403.html`
+- [x] Fix broken routes/templates (`recommendations.html` `TemplateSyntaxError`, `learning_roadmap` `NoReverseMatch` & dark mode card & POST refresh, `LogoutView` POST form, `home.html`, `profile.html`, `assessment.html`, `login.html`, `dashboard.html`) and handle Groq API errors safely with regression tests
 
 ### Phase 3: Main Flow (End to End)
 - [ ] Step 1: Registration (name, unique email, password, email verification)
@@ -77,6 +77,15 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 2: Fix (branch `completion`)**
+  - Restored `repo_status.md` (`git restore repo_status.md`).
+  - Backed up `db.sqlite3` to `/Users/malthumkarvarun/skillher_db_backup_20261212.sqlite3`, untracked `db.sqlite3` (`git rm --cached`), kept `db.sqlite3` in `.gitignore`, added `.venv/` to `.gitignore`.
+  - Created `.venv` from `requirements.txt` + `python-dotenv==1.2.4`, created untracked `.env` with `DEBUG=True`, applied migrations `0003` and `0004` locally.
+  - Updated `skillher/settings.py`: `.env` loading, required `SECRET_KEY` and `DATABASE_URL` when `DEBUG=False`, `conn_health_checks=True`, `LOGIN_URL`, `SECURE_PROXY_SSL_HEADER`, `logs/` auto-creation, guarded `STATICFILES_DIRS`.
+  - Fixed `core/templates/500.html` dark mode CSS/button, `core/templates/404.html` home link, created `core/templates/403.html`.
+  - Fixed `core/templates/base.html` (POST logout form, Roadmap navbar link), `home.html` (malformed tags), `profile.html` (broken CSS var), `assessment.html` (checkbox state), `login.html` (error display), `dashboard.html` (replaced dead `href="#"`), `recommendations.html` (`TemplateSyntaxError` & CSS typo), `learning_roadmap.html` (POST refresh/generate & dark mode card).
+  - Updated `core/models.py` (`groq_analysis` choice + migration `0004`) and `core/views.py` (`NoReverseMatch` fix, `career_readiness_pct`, `_get_groq_client`, `_handle_groq_error`).
+  - Added 10 regression tests in `core/tests.py`; all 10 pass.
 - **2026-12-12 — Phase 0: Audit**
   - Files created: `MASTER_PROMPT.md`, `PROGRESS.md`
   - Read all source files (`manage.py`, `Procfile`, `build.sh`, `requirements.txt`, `.gitignore`, `skillher/*`, `core/*`, `core/templates/*`, `core/migrations/*`), `image.svg`, and all `.md` files (`ABSTRACT.md`, `PROJECT_OBJECTIVES.md`, `enhancements.md`, `LITERATURE_REVIEW_SKILLHER.md`).
