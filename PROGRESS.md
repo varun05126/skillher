@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 2 — Security (Completed on `completion` branch)
-- **Current Task:** Phase 2 complete; awaiting user approval to start Phase 3 (Load and Scalability)
-- **Next Step:** Upon user approval, begin **Phase 3: Load and Scalability** on `completion` branch
-- **Stopped At:** End of Phase 2 (Security) on branch `completion` (47/47 tests passing)
+- **Current Phase:** Phase 3 — Load and Scalability (Code complete on `completion`; awaiting user approval to install Locust for local 10/50/100 load tests)
+- **Current Task:** Pre-Phase 3 proxy/admin-login security fixes + Phase 3 Gunicorn, `/health/`, Neon connection reuse, DB indexes, and `locustfile.py` complete
+- **Next Step:** Upon user approval to install `locust`, run 10/50/100-user local load tests (against local SQLite + mocked APIs) and record real p95 & error rates; otherwise proceed to Phase 4 (Delivery)
+- **Stopped At:** End of Phase 3 code & tests on branch `completion` (52/52 tests passing; Locust not yet installed)
 
 ---
 
@@ -79,6 +79,12 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Pre-Phase 3 Security Fixes & Phase 3 Load/Scalability (branch `completion`)**
+  - Fixed `get_client_ip` in `core/services/rate_limit.py` to use right-most proxy hop (`hops[-1]`) so forged `X-Forwarded-For` headers cannot bypass rate limits and distinct users are isolated.
+  - Added `rate_limited_admin_login` at `/admin/login/` (`herascend/urls.py`, `core/views.py`) sharing the login rate limit.
+  - Added `gunicorn.conf.py` (2 workers, 4 threads, `gthread`, 60s timeout) and updated `Procfile`; configured `conn_max_age=300`, `conn_health_checks=True`, and `connect_timeout=10` for Neon PostgreSQL (`herascend/settings.py`).
+  - Added `/health/` (`0` DB queries), composite DB indexes (`0011`), and `locustfile.py` (local-only; awaiting permission to install `locust`).
+  - Added 5 tests (`Phase2SecurityTests` XFF/admin-login + `Phase3LoadScalabilityTests`); all 52 tests pass and secret scan is clean.
 - **2026-12-12 — Phase 2: Security (branch `completion`)**
   - Replaced `MASTER_PROMPT.md` and configured `herascend/settings.py` with `SECURE_HSTS_SECONDS=3600`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_CONTENT_TYPE_NOSNIFF`, `SECURE_REFERRER_POLICY`, `SESSION_COOKIE_HTTPONLY`/`SAMESITE`/`AGE`, and `CSRF_COOKIE_HTTPONLY`/`SAMESITE`.
   - Added `RequestRateLimit` model + admin + migration `0010` and `core/services/rate_limit.py`, wiring shared cross-worker rate limits into `HerAscendLoginView`, `RegisterView`, `resend_verification`, and `HerAscendPasswordResetView`.
