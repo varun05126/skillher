@@ -6,6 +6,8 @@ from .forms import BootstrapAuthenticationForm
 urlpatterns = [
     path('', views.home, name='home'),
     path('register/', views.RegisterView.as_view(), name='register'),
+    path('verify-email/<uidb64>/<token>/', views.verify_email, name='verify_email'),
+    path('resend-verification/', views.resend_verification, name='resend_verification'),
     path('login/', auth_views.LoginView.as_view(template_name='login.html', form_class=BootstrapAuthenticationForm), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('dashboard/', views.dashboard, name='dashboard'),

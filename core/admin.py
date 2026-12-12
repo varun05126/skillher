@@ -3,9 +3,9 @@ from .models import Profile, SkillAssessment, Recommendation
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'experience_level', 'career_goal')
-    list_filter = ('experience_level',)
-    search_fields = ('user__username', 'bio', 'career_goal')
+    list_display = ('user', 'education', 'experience_level', 'career_goal', 'email_verified')
+    list_filter = ('experience_level', 'email_verified')
+    search_fields = ('user__username', 'user__email', 'education', 'interests', 'bio', 'career_goal')
 
 
 @admin.register(SkillAssessment)

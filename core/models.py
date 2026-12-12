@@ -5,6 +5,8 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     bio = models.TextField(blank=True)
+    education = models.CharField(max_length=150, blank=True)
+    interests = models.TextField(blank=True)
     career_goal = models.CharField(max_length=200, blank=True)
     EXPERIENCE_LEVELS = [
         ('beginner', 'Beginner'),
@@ -12,6 +14,7 @@ class Profile(models.Model):
         ('advanced', 'Advanced'),
     ]
     experience_level = models.CharField(max_length=20, choices=EXPERIENCE_LEVELS, blank=True)
+    email_verified = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.user.username}'s profile"

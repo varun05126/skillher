@@ -16,9 +16,9 @@
         <form method="post" action="{% url 'login' %}">
             {% csrf_token %}
             <div class="mb-4">
-                <label for="id_username" class="block mb-2 font-medium text-[var(--text-primary)]">Username</label>
+                <label for="id_username" class="block mb-2 font-medium text-[var(--text-primary)]">Username or Email</label>
                 <div class="relative">
-                    <input type="text" name="username" id="id_username" class="input-field w-full px-4 py-2 border border-[var(--border)] rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" value="" placeholder="Username">
+                    <input type="text" name="username" id="id_username" class="input-field w-full px-4 py-2 border border-[var(--border)] rounded focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" value="{{ form.username.value|default_if_none:'' }}" placeholder="Username or Email">
                 </div>
             </div>
             <div class="mb-6">
@@ -33,6 +33,9 @@
         </form>
         <p class="mt-6 text-center text-[var(--text-secondary)]">
             Don't have an account? <a href="{% url 'register' %}" class="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">Register</a>
+        </p>
+        <p class="mt-2 text-center text-sm text-[var(--text-secondary)]">
+            Need to verify your email? <a href="{% url 'resend_verification' %}" class="font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]">Resend verification link</a>
         </p>
     </div>
 </div>

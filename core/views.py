@@ -7,15 +7,21 @@ from datetime import datetime
 import groq
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views import View
 
 from .forms import (
     BootstrapAuthenticationForm,
     BootstrapUserCreationForm,
     ProfileForm,
+    ResendVerificationForm,
     SkillAssessmentForm,
 )
 from .models import Profile, Recommendation, SkillAssessment
@@ -61,21 +67,103 @@ def _handle_groq_error(request, exc, action_label):
     else:
         messages.error(request, f'Unable to {action_label} at this time. Please try again later.')
 
+def _send_verification_email(request, user):
+    """Send an email verification link to the user via the configured email backend."""
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    verify_url = request.build_absolute_uri(
+        reverse('verify_email', kwargs={'uidb64': uid, 'token': token})
+    )
+    greeting_name = user.first_name or user.username
+    subject = 'Verify your HerAscend email address'
+    body = (
+        f"Hi {greeting_name},\n\n"
+        f"Welcome to HerAscend! Please verify your email address by visiting the link below:\n\n"
+        f"{verify_url}\n\n"
+        f"If you did not create this account, you can ignore this email.\n"
+    )
+    send_mail(
+        subject,
+        body,
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
 class RegisterView(View):
     template_name = 'register.html'
 
     def get(self, request):
+        if request.user.is_authenticated:
+            return redirect('dashboard')
         form = BootstrapUserCreationForm()
         return render(request, self.template_name, {'form': form})
 
     def post(self, request):
+        if request.user.is_authenticated:
+            return redirect('dashboard')
         form = BootstrapUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)
-            messages.success(request, 'Registration successful.')
-            return redirect('dashboard')
+            try:
+                _send_verification_email(request, user)
+            except Exception as exc:
+                logger.exception('Failed to send verification email: %s', exc)
+                messages.warning(
+                    request,
+                    'Account created, but we could not send the verification email right now. Please try resending it.',
+                )
+            else:
+                messages.success(
+                    request,
+                    'Registration successful! Please check your email to verify your account before logging in.',
+                )
+            return redirect('login')
         return render(request, self.template_name, {'form': form})
+
+
+def verify_email(request, uidb64, token):
+    """Verify a user's email address using the signed token."""
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is not None and default_token_generator.check_token(user, token):
+        profile, _ = Profile.objects.get_or_create(user=user)
+        if not profile.email_verified:
+            profile.email_verified = True
+            profile.save(update_fields=['email_verified'])
+        messages.success(request, 'Your email has been verified! You can now log in.')
+    else:
+        messages.error(request, 'This verification link is invalid or has expired. Please request a new one.')
+    return redirect('login')
+
+
+def resend_verification(request):
+    """Allow an unverified user to request a fresh verification email."""
+    if request.method == 'POST':
+        form = ResendVerificationForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            user = User.objects.filter(email__iexact=email).first()
+            if user is not None:
+                profile, _ = Profile.objects.get_or_create(user=user)
+                if not profile.email_verified:
+                    try:
+                        _send_verification_email(request, user)
+                    except Exception as exc:
+                        logger.exception('Failed to resend verification email: %s', exc)
+            messages.success(
+                request,
+                'If an unverified account with that email exists, a new verification link has been sent.',
+            )
+            return redirect('login')
+    else:
+        form = ResendVerificationForm()
+    return render(request, 'resend_verification.html', {'form': form})
 
 def home(request):
     return render(request, 'home.html')
@@ -374,6 +462,9 @@ def profile(request):
         form = ProfileForm(request.POST, instance=profile)
         if form.is_valid():
             form.save()
+            if not SkillAssessment.objects.filter(user=request.user).exists():
+                messages.success(request, 'Profile updated! Now complete your first skill assessment.')
+                return redirect('assessment')
             messages.success(request, 'Profile updated successfully!')
             return redirect('dashboard')
     else:

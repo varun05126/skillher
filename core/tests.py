@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
+from django.core import mail
 from django.core.management import call_command
 from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
@@ -226,3 +227,154 @@ class Phase2RegressionTests(TestCase):
             (settings.BASE_DIR / 'Procfile').read_text(encoding='utf-8').strip(),
             'web: gunicorn herascend.wsgi',
         )
+
+
+@override_settings(
+    SECURE_SSL_REDIRECT=False,
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+)
+class Phase3PartARegistrationProfileTests(TestCase):
+    def test_registration_unique_email_and_verification_flow(self):
+        # Missing full_name / invalid email rejected
+        bad_resp = self.client.post(
+            reverse('register'),
+            {
+                'full_name': '',
+                'username': 'asha',
+                'email': 'not-an-email',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username='asha').exists())
+
+        # Valid registration sends verification email and blocks login until verified
+        resp = self.client.post(
+            reverse('register'),
+            {
+                'full_name': 'Asha Devi',
+                'username': 'asha',
+                'email': 'Asha@Example.com',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertRedirects(resp, reverse('login'))
+        user = User.objects.get(username='asha')
+        self.assertEqual(user.first_name, 'Asha Devi')
+        self.assertEqual(user.email, 'asha@example.com')
+        self.assertFalse(user.profile.email_verified)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/verify-email/', mail.outbox[0].body)
+
+        # Duplicate email (different case) rejected
+        dup_resp = self.client.post(
+            reverse('register'),
+            {
+                'full_name': 'Asha Two',
+                'username': 'asha2',
+                'email': 'ASHA@example.com',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertContains(dup_resp, 'already exists')
+        self.assertFalse(User.objects.filter(username='asha2').exists())
+
+        # Unverified user cannot log in
+        login_blocked = self.client.post(
+            reverse('login'),
+            {'username': 'asha', 'password': 'StrongPass123!'},
+        )
+        self.assertEqual(login_blocked.status_code, 200)
+        self.assertContains(login_blocked, 'Please verify your email address')
+
+        # Extract verification path and verify
+        body = mail.outbox[0].body
+        verify_path = [line.strip() for line in body.splitlines() if '/verify-email/' in line][0]
+        verify_path = verify_path.split('http://testserver', 1)[-1]
+        verify_resp = self.client.get(verify_path)
+        self.assertRedirects(verify_resp, reverse('login'))
+        user.profile.refresh_from_db()
+        self.assertTrue(user.profile.email_verified)
+
+        # Verified user can log in via email or username
+        login_ok = self.client.post(
+            reverse('login'),
+            {'username': 'asha@example.com', 'password': 'StrongPass123!'},
+        )
+        self.assertRedirects(login_ok, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_invalid_verification_link_and_resend(self):
+        User.objects.create_user(username='unverified', email='u@example.com', password='StrongPass123!')
+        user = User.objects.get(username='unverified')
+        Profile.objects.create(user=user, email_verified=False)
+
+        bad_verify = self.client.get(reverse('verify_email', kwargs={'uidb64': 'bad', 'token': 'bad'}), follow=True)
+        self.assertContains(bad_verify, 'invalid or has expired')
+
+        resend_resp = self.client.post(reverse('resend_verification'), {'email': 'u@example.com'}, follow=True)
+        self.assertEqual(resend_resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_existing_users_without_profile_or_with_default_verified_not_locked_out(self):
+        legacy_no_profile = User.objects.create_user(username='legacy1', password='StrongPass123!')
+        resp1 = self.client.post(reverse('login'), {'username': 'legacy1', 'password': 'StrongPass123!'})
+        self.assertRedirects(resp1, reverse('dashboard'), fetch_redirect_response=False)
+        self.client.post(reverse('logout'))
+
+        legacy_with_profile = User.objects.create_user(username='legacy2', password='StrongPass123!')
+        Profile.objects.create(user=legacy_with_profile)
+        self.assertTrue(legacy_with_profile.profile.email_verified)
+        resp2 = self.client.post(reverse('login'), {'username': 'legacy2', 'password': 'StrongPass123!'})
+        self.assertRedirects(resp2, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_profile_and_assessment_server_side_validation_and_flow(self):
+        user = User.objects.create_user(username='flowuser', email='flow@example.com', password='StrongPass123!')
+        Profile.objects.create(user=user, email_verified=True)
+        self.client.force_login(user)
+
+        # Missing required education / interests / career_goal / experience_level
+        bad_prof = self.client.post(
+            reverse('profile'),
+            {'education': '', 'interests': 'AI', 'career_goal': '', 'experience_level': '', 'bio': ''},
+        )
+        self.assertEqual(bad_prof.status_code, 200)
+        self.assertContains(bad_prof, 'Education is required')
+
+        # HTML injection rejected
+        xss_prof = self.client.post(
+            reverse('profile'),
+            {
+                'education': '<script>alert(1)</script>',
+                'interests': 'Data Science, Python',
+                'career_goal': 'Data Analyst',
+                'experience_level': 'beginner',
+                'bio': 'Hello',
+            },
+        )
+        self.assertEqual(xss_prof.status_code, 200)
+        self.assertContains(xss_prof, 'cannot contain angle brackets')
+
+        # Valid first-time profile redirects to assessment
+        ok_prof = self.client.post(
+            reverse('profile'),
+            {
+                'education': "Bachelor's Degree",
+                'interests': 'Data Science, Python',
+                'career_goal': 'Data Analyst',
+                'experience_level': 'beginner',
+                'bio': 'Learning analytics',
+            },
+        )
+        self.assertRedirects(ok_prof, reverse('assessment'))
+
+        # Invalid assessment skill_name rejected
+        bad_assess = self.client.post(
+            reverse('assessment'),
+            {'skill_name': '<img src=x>', 'self_rated_level': 'beginner', 'proficiency': '50'},
+        )
+        self.assertEqual(bad_assess.status_code, 200)
+        self.assertContains(bad_assess, 'cannot contain angle brackets')

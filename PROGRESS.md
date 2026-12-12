@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 1 — Rename to HerAscend (Completed on `completion` branch)
-- **Current Task:** Phase 1 complete; awaiting user approval to start Phase 3 (Main Flow)
-- **Next Step:** Upon user approval, begin **Phase 3: Main Flow (end to end)** on `completion` branch
-- **Stopped At:** End of Phase 1 on branch `completion` (not merged to `main`; Render changes documented for user)
+- **Current Phase:** Phase 3 — Main Flow, Part A (Completed on `completion` branch)
+- **Current Task:** Part A complete; awaiting user approval to start Phase 3 Part B (Resource Retrieval)
+- **Next Step:** Upon user approval, begin **Phase 3 Part B: Resource retrieval** (YouTube Data API, Wikipedia API, NSDC / Skill India)
+- **Stopped At:** End of Phase 3 Part A on branch `completion` (all 16 tests passing)
 
 ---
 
@@ -28,9 +28,9 @@
 - [x] Fix broken routes/templates (`recommendations.html` `TemplateSyntaxError`, `learning_roadmap` `NoReverseMatch` & dark mode card & POST refresh, `LogoutView` POST form, `home.html`, `profile.html`, `assessment.html`, `login.html`, `dashboard.html`) and handle Groq API errors safely with regression tests
 
 ### Phase 3: Main Flow (End to End)
-- [ ] Step 1: Registration (name, unique email, password, email verification)
-- [ ] Step 2: Profile (education, interests, career goals, experience level) + skill assessment flow
-- [ ] Step 3: Server-side input validation (completeness, format checks, clear errors)
+- [x] Step 1: Registration (name, unique email, password, email verification, console email backend locally, existing users not locked out)
+- [x] Step 2: Profile (education, interests, career goals, experience level) + skill assessment flow
+- [x] Step 3: Server-side input validation (completeness, format checks, clear errors)
 - [ ] Step 4a: YouTube Data API service (title, thumbnail, channel, link, safeSearch=strict, caching, error handling)
 - [ ] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, caching, error handling)
 - [ ] Step 4c: NSDC / Skill India service (check official public API; if none, admin-managed model + seed data with official links and `last_verified` dates)
@@ -77,6 +77,12 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 3 Part A: Registration & Profile (branch `completion`)**
+  - Added `education`, `interests`, and `email_verified` (`default=True` so existing users are not locked out) to `Profile` + migration `0005`.
+  - Configured console email backend locally (`EMAIL_HOST` SMTP in production) in `herascend/settings.py`.
+  - Updated `BootstrapUserCreationForm` (`full_name`, unique case-insensitive `email`), `BootstrapAuthenticationForm` (username or email login + `email_verified` check), `ProfileForm` (required `education`, `interests`, `career_goal`, `experience_level` + XSS angle-bracket checks), `SkillAssessmentForm`, and `ResendVerificationForm`.
+  - Added `verify_email` and `resend_verification` views/URLs, updated `register.html`, `login.html`, `profile.html`, and added `resend_verification.html`.
+  - Added 4 tests in `Phase3PartARegistrationProfileTests`; all 16 tests pass.
 - **2026-12-12 — Phase 1: Rename to HerAscend (branch `completion`)**
   - Renamed Django project package `skillher/` → `herascend/` (`git mv`) and updated `manage.py`, `Procfile`, `herascend/settings.py`, `herascend/wsgi.py`, `herascend/asgi.py`, `herascend/urls.py`.
   - Kept `core` app and `core_profile`, `core_skillassessment`, `core_recommendation` DB table names intact.
