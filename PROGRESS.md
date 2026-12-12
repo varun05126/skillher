@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Step A — Deploy Support (Completed on `completion` branch)
-- **Current Task:** Step A complete; asking user before merging `completion` into `main`
-- **Next Step:** Merge `completion` into `main` if user approves, then proceed to **Step B: Security**
-- **Stopped At:** End of Step A (Deploy Support) on branch `completion` (39/39 tests passing)
+- **Current Phase:** Step 1 — Merge (Completed & pushed to `main`)
+- **Current Task:** Merged `completion` into `main` (including `.python-version` `3.13.2`); awaiting user confirmation that live site works
+- **Next Step:** Upon user confirmation of live site, begin **Step 2: Security** on `completion` branch
+- **Stopped At:** End of Step 1 (Merge) — awaiting live site confirmation
 
 ---
 
@@ -79,6 +79,8 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Step 1: Merge (branch `completion` → `main`)**
+  - Updated `MASTER_PROMPT.md` and `PROGRESS.md`, ran all 39 tests (`OK`) and secret scan (`clean`), merged `completion` into `main` (`--no-ff`), and pushed `main`.
 - **2026-12-12 — Step A: Deploy Support (branch `completion`)**
   - Updated `MASTER_PROMPT.md` and added `.python-version` (`3.13.2`).
   - Verified no root `package.json` exists (so `email-relay/package.json` does not trigger Node detection on Render Python build) and `build.sh` runs `pip install -r requirements.txt`, `collectstatic --no-input`, and `migrate`.
