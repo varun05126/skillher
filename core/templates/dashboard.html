@@ -26,7 +26,7 @@
             <div class="text-[var(--accent)] mb-4">
                 💡
             </div>
-            <h3 class="text-lg font-semibold mb-2 text-[var(--text-primary)]">Recommendations</h3>
+            <h3 class="text-lg font-semibold mb-2 text-[var(--text-primary)]">Analysis Batches</h3>
             <p class="text-4xl font-bold text-[var(--accent)]">{{ recommendation_count }}</p>
         </div>
 
@@ -45,17 +45,19 @@
             {% endif %}
         </div>
 
-        <!-- Learning Progress -->
+        <!-- Roadmap Progress -->
         <div class="card flex flex-col items-center py-6">
             <div class="text-[var(--accent)] mb-4">
                 📈
             </div>
-            <h3 class="text-lg font-semibold mb-2 text-[var(--text-primary)]">Learning Progress</h3>
+            <h3 class="text-lg font-semibold mb-2 text-[var(--text-primary)]">Roadmap Progress</h3>
             <div class="w-full bg-[var(--border)] rounded-full h-2.5 mt-4">
-                <div class="bg-[var(--gradient-start)] h-2.5 rounded-full transition-all duration-750" style="width: {{ progress_percentage }}%"></div>
+                <div class="bg-[var(--gradient-start)] h-2.5 rounded-full transition-all duration-750" style="width: {{ roadmap_progress }}%"></div>
             </div>
-            <p class="mt-2 text-lg font-semibold text-[var(--accent)]">{{ progress_percentage }}%</p>
-            <p class="text-sm text-[var(--text-secondary)] mt-1">{{ assessment_count }} assessments completed</p>
+            <p class="mt-2 text-lg font-semibold text-[var(--accent)]">{{ roadmap_progress }}%</p>
+            <p class="text-sm text-[var(--text-secondary)] mt-1">
+                {% if latest_roadmap %}{{ latest_roadmap.title|truncatechars:28 }}{% else %}No roadmap yet{% endif %}
+            </p>
         </div>
     </div>
 
@@ -152,18 +154,83 @@
                     <span class="text-[var(--accent)]">→</span>
                 </a>
 
-                <a href="{% url 'profile' %}"
+                <a href="{% url 'roadmap' %}"
                    class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover:bg-[var(--border)]/50 transition-colors">
                     <div class="flex items-center gap-3">
-                        <div class="text-2xl text-[var(--accent)]">👤</div>
+                        <div class="text-2xl text-[var(--accent)]">🗺️</div>
                         <div>
-                            <h3 class="font-semibold text-[var(--text-primary)]">Update Profile</h3>
-                            <p class="text-sm text-[var(--text-secondary)]">Share your goals and background</p>
+                            <h3 class="font-semibold text-[var(--text-primary)]">Learning Roadmap</h3>
+                            <p class="text-sm text-[var(--text-secondary)]">Follow your week-by-week plan</p>
+                        </div>
+                    </div>
+                    <span class="text-[var(--accent)]">→</span>
+                </a>
+
+                <a href="{% url 'career_guidance' %}"
+                   class="flex items-center justify-between p-4 bg-[var(--border)] rounded-lg hover:bg-[var(--border)]/50 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="text-2xl text-[var(--accent)]">💼</div>
+                        <div>
+                            <h3 class="font-semibold text-[var(--text-primary)]">Career Guidance</h3>
+                            <p class="text-sm text-[var(--text-secondary)]">Job roles, growth paths &amp; SDG links</p>
                         </div>
                     </div>
                     <span class="text-[var(--accent)]">→</span>
                 </a>
             </div>
+        </div>
+    </div>
+
+    <!-- Curated Resources & Career Guidance Snapshot -->
+    <div class="grid gap-6 md:grid-cols-2">
+        <div class="card">
+            <h2 class="text-xl font-bold mb-4 text-[var(--text-primary)]">Recommended Resources</h2>
+            <div class="space-y-3">
+                {% for yt in youtube_resources %}
+                    <a href="{{ yt.link }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                        {% if yt.thumbnail %}
+                            <img src="{{ yt.thumbnail }}" alt="{{ yt.title }}" loading="lazy" class="w-16 h-12 object-cover rounded shrink-0">
+                        {% endif %}
+                        <div>
+                            <p class="text-sm font-medium text-[var(--text-primary)]">{{ yt.title }}</p>
+                            <p class="text-xs text-[var(--text-secondary)]">YouTube • {{ yt.channel }}</p>
+                        </div>
+                    </a>
+                {% endfor %}
+                {% for wiki in wikipedia_resources %}
+                    <a href="{{ wiki.link }}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                        <p class="text-sm font-medium text-[var(--text-primary)]">Wikipedia: {{ wiki.title }}</p>
+                        <p class="text-xs text-[var(--text-secondary)] mt-1">{{ wiki.summary|truncatechars:140 }}</p>
+                    </a>
+                {% endfor %}
+                {% for nsdc in nsdc_resources %}
+                    <a href="{{ nsdc.link }}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                        <p class="text-sm font-medium text-[var(--text-primary)]">{{ nsdc.title }}</p>
+                        <p class="text-xs text-[var(--accent)] mt-1">{{ nsdc.organization }} • Verified {{ nsdc.last_verified }}</p>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xl font-bold text-[var(--text-primary)]">Career Guidance</h2>
+                <a href="{% url 'career_guidance' %}" class="text-sm text-[var(--accent)] hover:text-[var(--accent-hover)]">Open →</a>
+            </div>
+            {% if latest_guidance %}
+                <p class="text-sm text-[var(--text-secondary)] mb-3">{{ latest_guidance.summary|truncatechars:200 }}</p>
+                {% if latest_guidance.job_roles %}
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        {% for role in latest_guidance.job_roles|slice:":3" %}
+                            <span class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--text-primary)]">{{ role.role }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <p class="text-xs text-[var(--text-secondary)]">AI-generated guidance for educational support — not a job guarantee.</p>
+            {% else %}
+                <p class="text-sm text-[var(--text-secondary)] mb-4">Generate AI career guidance to see job roles, growth paths, and UN SDG 4, 5, and 8 alignment.</p>
+                <a href="{% url 'career_guidance' %}" class="button-primary inline-block px-4 py-2 text-sm">Explore Career Guidance</a>
+            {% endif %}
         </div>
     </div>
 </div>

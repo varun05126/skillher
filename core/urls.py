@@ -15,4 +15,6 @@ urlpatterns = [
     path('recommendations/', views.recommendations, name='recommendations'),
     path('profile/', views.profile, name='profile'),
     path('roadmap/', views.learning_roadmap, name='roadmap'),
+    path('roadmap/week/<int:week_id>/toggle/', views.toggle_roadmap_week, name='toggle_roadmap_week'),
+    path('career-guidance/', views.career_guidance, name='career_guidance'),
 ]

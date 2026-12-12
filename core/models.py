@@ -1,6 +1,8 @@
+import uuid
+
 from django.contrib.auth.models import User
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -68,8 +70,10 @@ class SkillAssessment(models.Model):
 
 class Recommendation(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    batch_id = models.UUIDField(default=uuid.uuid4, db_index=True)
     title = models.CharField(max_length=200)
     description = models.TextField()
+    metadata = models.JSONField(default=dict, blank=True)
     SOURCE_CHOICES = [
         ('groq_ai', 'Groq AI'),
         ('groq_analysis', 'Groq Analysis'),
@@ -79,6 +83,85 @@ class Recommendation(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
+
+
+class LearningRoadmap(models.Model):
+    """Persisted week-by-week learning roadmap generated for a user."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='roadmaps')
+    batch_id = models.UUIDField(default=uuid.uuid4, db_index=True)
+    title = models.CharField(max_length=255)
+    final_goal = models.CharField(max_length=255, blank=True)
+    total_duration = models.CharField(max_length=100, blank=True)
+    resources_snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.title}"
+
+    @property
+    def completion_percentage(self):
+        weeks = list(self.weeks.all())
+        if not weeks:
+            return 0
+        completed = sum(1 for w in weeks if w.is_completed)
+        return int(round((completed / len(weeks)) * 100))
+
+
+class RoadmapWeek(models.Model):
+    """Individual week item inside a LearningRoadmap with completion tracking."""
+
+    roadmap = models.ForeignKey(LearningRoadmap, on_delete=models.CASCADE, related_name='weeks')
+    week_number = models.PositiveIntegerField()
+    title = models.CharField(max_length=255)
+    description = models.TextField()
+    estimated_time = models.CharField(max_length=100, blank=True)
+    resources = models.JSONField(default=list, blank=True)
+    is_completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['week_number']
+        unique_together = ('roadmap', 'week_number')
+
+    def __str__(self):
+        return f"Week {self.week_number}: {self.title}"
+
+
+class CareerGuidance(models.Model):
+    """Persisted AI career guidance with job roles, growth paths, and SDG alignment."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='career_guidances')
+    batch_id = models.UUIDField(default=uuid.uuid4, db_index=True)
+    summary = models.TextField(blank=True)
+    job_roles = models.JSONField(default=list, blank=True)
+    growth_paths = models.JSONField(default=list, blank=True)
+    sdg_alignment = models.JSONField(default=list, blank=True)
+    resources_snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.username} - Career Guidance ({self.created_at:%Y-%m-%d})"
+
+
+class AIRateLimit(models.Model):
+    """Cross-worker database rate limit tracker for AI generation."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ai_rate_limits')
+    action = models.CharField(max_length=50, default='ai_generate')
+    last_requested_at = models.DateTimeField()
+
+    class Meta:
+        unique_together = ('user', 'action')
+
+    def __str__(self):
+        return f"{self.user.username} - {self.action}"
 
 
 class ResourceCache(models.Model):

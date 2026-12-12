@@ -1,5 +1,15 @@
 from django.contrib import admin
-from .models import Profile, ResourceCache, SkillAssessment, SkillIndiaResource, Recommendation
+from .models import (
+    AIRateLimit,
+    CareerGuidance,
+    LearningRoadmap,
+    Profile,
+    Recommendation,
+    ResourceCache,
+    RoadmapWeek,
+    SkillAssessment,
+    SkillIndiaResource,
+)
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
@@ -18,10 +28,37 @@ class SkillAssessmentAdmin(admin.ModelAdmin):
 
 @admin.register(Recommendation)
 class RecommendationAdmin(admin.ModelAdmin):
-    list_display = ('user', 'title', 'source', 'created_at')
+    list_display = ('user', 'batch_id', 'title', 'source', 'created_at')
     list_filter = ('source', 'created_at')
-    search_fields = ('user__username', 'title', 'description')
+    search_fields = ('user__username', 'title', 'description', 'batch_id')
     readonly_fields = ('created_at',)
+
+
+@admin.register(LearningRoadmap)
+class LearningRoadmapAdmin(admin.ModelAdmin):
+    list_display = ('user', 'title', 'batch_id', 'total_duration', 'created_at')
+    search_fields = ('user__username', 'title', 'final_goal')
+    readonly_fields = ('created_at',)
+
+
+@admin.register(RoadmapWeek)
+class RoadmapWeekAdmin(admin.ModelAdmin):
+    list_display = ('roadmap', 'week_number', 'title', 'is_completed', 'completed_at')
+    list_filter = ('is_completed',)
+    search_fields = ('title', 'description')
+
+
+@admin.register(CareerGuidance)
+class CareerGuidanceAdmin(admin.ModelAdmin):
+    list_display = ('user', 'batch_id', 'created_at')
+    search_fields = ('user__username', 'summary')
+    readonly_fields = ('created_at',)
+
+
+@admin.register(AIRateLimit)
+class AIRateLimitAdmin(admin.ModelAdmin):
+    list_display = ('user', 'action', 'last_requested_at')
+    list_filter = ('action',)
 
 
 @admin.register(ResourceCache)

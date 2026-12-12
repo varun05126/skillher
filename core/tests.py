@@ -15,7 +15,18 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Profile, Recommendation, ResourceCache, SkillAssessment, SkillIndiaResource
+from .models import (
+    AIRateLimit,
+    CareerGuidance,
+    LearningRoadmap,
+    Profile,
+    Recommendation,
+    ResourceCache,
+    RoadmapWeek,
+    SkillAssessment,
+    SkillIndiaResource,
+)
+from .services.ai_analysis import build_ai_context, filter_allowed_links
 from .services.resources import (
     WIKIPEDIA_USER_AGENT,
     build_search_terms,
@@ -162,6 +173,7 @@ class Phase2RegressionTests(TestCase):
         self.assertEqual(resp2.status_code, 200)
         self.assertContains(resp2, 'AI service is temporarily busy')
 
+        AIRateLimit.objects.all().delete()
         with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
             'core.views.groq.Groq'
         ) as mock_groq:
@@ -181,12 +193,13 @@ class Phase2RegressionTests(TestCase):
                 'roadmap_title': 'Python Path',
                 'final_goal': 'Software Engineer',
                 'total_duration': '8 weeks',
-                'steps': [
+                'weeks': [
                     {
+                        'week_number': 1,
                         'title': 'Python Basics',
                         'description': 'Learn syntax and data structures',
-                        'estimated_time': '2 weeks',
-                        'resources': ['Docs'],
+                        'estimated_time': '5 hours',
+                        'resource_links': [],
                     }
                 ],
             }
@@ -199,7 +212,7 @@ class Phase2RegressionTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Python Path')
         self.assertNotContains(resp, 'ml-8 bg-white')
-        self.assertContains(resp, 'Refresh Roadmap')
+        self.assertContains(resp, 'Generate New Roadmap')
 
         with patch.dict(os.environ, {'GROQ_API_KEY': ''}):
             err_resp = self.client.post(reverse('roadmap'), follow=True)
@@ -550,3 +563,195 @@ class Phase3PartBResourceRetrievalTests(TestCase):
             items = fetch_youtube_resources('Django')
         self.assertEqual(items, [])
         self.assertNotIn(secret_key, '\n'.join(cm.output))
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class Phase3PartCAIOutputTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='priya_user',
+            first_name='Priya Sharma',
+            email='priya.secret@example.com',
+            password='StrongPass123!',
+        )
+        self.other_user = User.objects.create_user(
+            username='other_user',
+            email='other@example.com',
+            password='StrongPass123!',
+        )
+        self.profile = Profile.objects.create(
+            user=self.user,
+            education="Bachelor's in CS",
+            interests='Python, Data Science',
+            career_goal='Data Analyst',
+            experience_level='beginner',
+            email_verified=True,
+        )
+        self.assessment = SkillAssessment.objects.create(
+            user=self.user,
+            skill_name='Python',
+            self_rated_level='beginner',
+            proficiency=45,
+            confidence_level=3,
+        )
+        self.sample_resources = {
+            'terms': ['Python', 'Data Analyst'],
+            'youtube': [
+                {
+                    'title': 'Python Tutorial',
+                    'channel': 'CodeLab',
+                    'thumbnail': 'https://i.ytimg.com/vi/xyz/mqdefault.jpg',
+                    'link': 'https://www.youtube.com/watch?v=xyz',
+                }
+            ],
+            'wikipedia': [
+                {
+                    'title': 'Python (programming language)',
+                    'summary': 'High-level language.',
+                    'link': 'https://en.wikipedia.org/wiki/Python_(programming_language)',
+                }
+            ],
+            'nsdc': [
+                {
+                    'title': 'FutureSkills Prime',
+                    'organization': 'MeitY & NASSCOM',
+                    'resource_type': 'Course Platform',
+                    'description': 'Digital skilling',
+                    'link': 'https://www.futureskillsprime.in/',
+                    'last_verified': '2026-12-12',
+                }
+            ],
+            'allowed_links': [
+                'https://www.youtube.com/watch?v=xyz',
+                'https://en.wikipedia.org/wiki/Python_(programming_language)',
+                'https://www.futureskillsprime.in/',
+            ],
+        }
+
+    def test_no_pii_in_groq_prompt_and_only_retrieved_links_allowed(self):
+        ctx = build_ai_context(self.profile, self.assessment, [self.assessment], self.sample_resources)
+        self.assertNotIn('Priya Sharma', ctx)
+        self.assertNotIn('priya.secret@example.com', ctx)
+        self.assertNotIn('priya_user', ctx)
+        self.assertIn('Data Analyst', ctx)
+
+        filtered = filter_allowed_links(
+            ['https://www.youtube.com/watch?v=xyz', 'https://invented-fake-course.example.com/'],
+            self.sample_resources['allowed_links'],
+        )
+        self.assertEqual(filtered, ['https://www.youtube.com/watch?v=xyz'])
+
+    def test_recommendations_history_preserved_on_new_batch_and_on_failure(self):
+        self.client.force_login(self.user)
+        payload1 = {
+            'current_skills': ['Python basics'],
+            'missing_skills': ['SQL'],
+            'top_skills': [{'skill': 'SQL', 'reason': 'Core for analysts', 'priority': 'High'}],
+            'career_readiness': 55,
+            'next_steps': ['Practice SQL queries'],
+            'recommended_links': ['https://www.youtube.com/watch?v=xyz', 'https://fake.example.com/bad'],
+        }
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_choice = MagicMock()
+            mock_choice.message.content = json.dumps(payload1)
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+            r1 = self.client.post(reverse('recommendations'), follow=True)
+        self.assertEqual(r1.status_code, 200)
+        first_batch_count = Recommendation.objects.filter(user=self.user).values('batch_id').distinct().count()
+        self.assertEqual(first_batch_count, 1)
+
+        # Second call within 2 minutes is rate-limited
+        rate_limited = self.client.post(reverse('recommendations'), follow=True)
+        self.assertContains(rate_limited, 'Please wait')
+
+        # After cooldown expires, failed Groq call keeps previous batch intact
+        AIRateLimit.objects.all().delete()
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_groq.return_value.chat.completions.create.side_effect = RuntimeError('API down')
+            r_fail = self.client.post(reverse('recommendations'), follow=True)
+        self.assertContains(r_fail, 'Previous results were kept')
+        self.assertEqual(Recommendation.objects.filter(user=self.user).values('batch_id').distinct().count(), 1)
+
+    def test_roadmap_saved_in_db_and_week_completion_owner_checked(self):
+        self.client.force_login(self.user)
+        roadmap_payload = {
+            'roadmap_title': 'Data Analyst 2-Week Plan',
+            'final_goal': 'Data Analyst',
+            'total_duration': '2 weeks',
+            'weeks': [
+                {
+                    'week_number': 1,
+                    'title': 'Python & Pandas',
+                    'description': 'Dataframes and cleaning',
+                    'estimated_time': '6 hours',
+                    'resource_links': ['https://www.youtube.com/watch?v=xyz', 'https://fake.example.com/nope'],
+                },
+                {
+                    'week_number': 2,
+                    'title': 'SQL Foundations',
+                    'description': 'Joins and aggregations',
+                    'estimated_time': '6 hours',
+                    'resource_links': ['https://www.futureskillsprime.in/'],
+                },
+            ],
+        }
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_choice = MagicMock()
+            mock_choice.message.content = json.dumps(roadmap_payload)
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+            resp = self.client.post(reverse('roadmap'), follow=True)
+
+        self.assertEqual(resp.status_code, 200)
+        roadmap = LearningRoadmap.objects.get(user=self.user)
+        self.assertEqual(roadmap.weeks.count(), 2)
+        week1 = roadmap.weeks.get(week_number=1)
+        self.assertEqual(len(week1.resources), 1)
+        self.assertEqual(week1.resources[0]['link'], 'https://www.youtube.com/watch?v=xyz')
+
+        # Toggle week 1 complete
+        toggle_resp = self.client.post(reverse('toggle_roadmap_week', kwargs={'week_id': week1.id}), follow=True)
+        self.assertEqual(toggle_resp.status_code, 200)
+        week1.refresh_from_db()
+        self.assertTrue(week1.is_completed)
+        self.assertEqual(roadmap.completion_percentage, 50)
+
+        # Other user cannot toggle this week
+        self.client.force_login(self.other_user)
+        forbidden = self.client.post(reverse('toggle_roadmap_week', kwargs={'week_id': week1.id}))
+        self.assertEqual(forbidden.status_code, 404)
+
+    def test_career_guidance_sdgs_disclaimer_and_dashboard_display(self):
+        self.client.force_login(self.user)
+        guidance_payload = {
+            'summary': 'Strong potential for entry-level data roles.',
+            'job_roles': [{'role': 'Junior Data Analyst', 'description': 'Analyze datasets', 'why_fit': 'Python foundation'}],
+            'growth_paths': [{'stage': 'Entry Level', 'timeline': '0-6 months', 'focus': 'SQL & Excel'}],
+            'sdg_notes': {'sdg4': 'Lifelong learning', 'sdg5': 'Women in tech', 'sdg8': 'Quality employment'},
+        }
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'fake-key'}), patch(
+            'core.views.retrieve_learning_resources', return_value=self.sample_resources
+        ), patch('core.views.groq.Groq') as mock_groq:
+            mock_choice = MagicMock()
+            mock_choice.message.content = json.dumps(guidance_payload)
+            mock_groq.return_value.chat.completions.create.return_value = MagicMock(choices=[mock_choice])
+            resp = self.client.post(reverse('career_guidance'), follow=True)
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'not a job guarantee')
+        self.assertContains(resp, 'Junior Data Analyst')
+        self.assertContains(resp, 'https://sdgs.un.org/goals/goal4')
+        self.assertContains(resp, 'https://sdgs.un.org/goals/goal5')
+        self.assertContains(resp, 'https://sdgs.un.org/goals/goal8')
+        self.assertContains(resp, 'data-loading-form')
+
+        dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, 'Recommended Resources')
+        self.assertContains(dash, 'Junior Data Analyst')
+        self.assertContains(dash, 'Roadmap Progress')

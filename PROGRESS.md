@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Phase 3 — Main Flow, Part B (Completed on `completion` branch; real YouTube call awaiting `YOUTUBE_API_KEY` in `.env`)
-- **Current Task:** Part B complete; awaiting `YOUTUBE_API_KEY` in `.env` for real YouTube smoke test and user approval to start Phase 3 Part C
-- **Next Step:** Run one real YouTube API call once `YOUTUBE_API_KEY` is added to `.env`, then begin **Phase 3 Part C: AI output**
-- **Stopped At:** End of Phase 3 Part B on branch `completion` (all 23 tests passing)
+- **Current Phase:** Phase 3 — Main Flow, Part C (Completed on `completion` branch)
+- **Current Task:** Phase 3 complete (Parts A, B, C); real YouTube call pending `YOUTUBE_API_KEY` in `.env`; awaiting user approval for Phase 4 (Features and Pages)
+- **Next Step:** Upon user approval, begin **Phase 4: Features and Pages** on `completion` branch (and run real YouTube call once `YOUTUBE_API_KEY` is added to `.env`)
+- **Stopped At:** End of Phase 3 Part C on branch `completion` (all 28 tests passing)
 
 ---
 
@@ -34,11 +34,12 @@
 - [x] Step 4a: YouTube Data API service (title, thumbnail, channel, link, `safeSearch=strict`, DB caching, error handling)
 - [x] Step 4b: Wikipedia API service (short skill summary, source link, proper `User-Agent`, DB caching, real call verified)
 - [x] Step 4c: NSDC / Skill India service (confirmed no open public API; admin-managed `SkillIndiaResource` model + migration `0007` seeding 6 verified official links with `last_verified` dates)
-- [ ] Step 5: Groq analysis service (`GROQ_MODEL` env var default `openai/gpt-oss-120b`, no retired Llama models, JSON schema validation, allow only retrieved links, no PII sent)
-- [ ] Step 6: Skill recommendations (top skills, reasons, skill gaps, DB persistence with `batch_id`)
-- [ ] Step 7: Learning roadmap (week-by-week DB model, attached retrieved resources, mark-as-complete)
-- [ ] Step 8: Career guidance (job roles, growth paths, SDG 4, 5, 8 links, AI disclaimer)
-- [ ] Step 9: Dashboard result display (skills, progress, resources, guidance)
+- [x] Step 5: Groq analysis (`GROQ_MODEL` default `openai/gpt-oss-120b`, no retired Llama models, JSON schema validation, allow only retrieved links, no PII sent)
+- [x] Step 6: Skill recommendations (top skills, reasons, skill gaps, DB persistence with `batch_id`, history preserved)
+- [x] Step 7: Learning roadmap (week-by-week DB model, attached retrieved resources, mark-as-complete, history preserved)
+- [x] Step 8: Career guidance (job roles, growth paths, SDG 4, 5, 8 links, AI disclaimer)
+- [x] Step 9: Dashboard result display (skills, roadmap progress, resources, guidance)
+- [x] Loading state & no-double-submit on generate buttons + cross-worker 1-per-2-min AI rate limit (`AIRateLimit`)
 
 ### Phase 4: Features and Pages
 - [ ] Pages & routes: home, register, login, forgot/reset password, profile, settings, assessment, assessment history, recommendations, roadmap, resources, bookmarks, career guidance, dashboard, privacy, 403, 404, 500
@@ -77,6 +78,12 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Phase 3 Part C & Pending Checks (branch `completion`)**
+  - Added `CSRF_TRUSTED_ORIGINS` env parsing in `herascend/settings.py` and `.env.example`; verified `build.sh` (`collectstatic --no-input`, `migrate`, `createsuperuser --noinput || true`); added secret-safe YouTube error logging test.
+  - Added `batch_id` + `metadata` on `Recommendation`, plus `LearningRoadmap`, `RoadmapWeek`, `CareerGuidance`, and `AIRateLimit` models (`core/models.py`, `core/admin.py`, migration `0008`).
+  - Built `core/services/ai_analysis.py`: PII-free `build_ai_context`, retrieved-link allowlist validation (`filter_allowed_links`), `GROQ_MODEL` JSON calls, cross-worker `check_and_consume_ai_rate_limit` (1 per 2 min/user), and history-preserving generators for recommendations, week-by-week roadmaps, and career guidance (UN SDG 4, 5, 8 + AI disclaimer).
+  - Updated `core/views.py`, `core/urls.py`, `base.html` (`data-loading-form` no-double-submit + Career Guidance nav), `recommendations.html`, `learning_roadmap.html`, `career_guidance.html`, and `dashboard.html`.
+  - Added 4 tests in `Phase3PartCAIOutputTests` + pending-checks test; all 28 tests pass.
 - **2026-12-12 — Phase 3 Part B: Resource Retrieval & Production Email Logging (branch `completion`)**
   - Confirmed NSDC / Skill India Digital Hub has no open unauthenticated public API; created `SkillIndiaResource` and `ResourceCache` models + migrations `0006` and `0007` seeding 6 verified official Government of India / NSDC portals.
   - Built `core/services/resources.py` (`build_search_terms` with zero PII, `fetch_youtube_resources` with `safeSearch=strict` + 24h DB cache, `fetch_wikipedia_summary` with `HerAscend/1.0` `User-Agent` + 7d DB cache, `fetch_skill_india_resources`, and `retrieve_learning_resources` with timeouts, bounded retries, stale-cache fallback, and per-source fault isolation).

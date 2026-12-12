@@ -270,6 +270,7 @@
                     <a href="{% url 'assessment' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Skill Assessment</a>
                     <a href="{% url 'recommendations' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Recommendations</a>
                     <a href="{% url 'roadmap' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Roadmap</a>
+                    <a href="{% url 'career_guidance' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Career Guidance</a>
                     <a href="{% url 'profile' %}" class="text-[var(--text-primary)] hover:text-[var(--text-secondary)] transition-colors">Profile</a>
                     <form method="post" action="{% url 'logout' %}" class="inline">
                         {% csrf_token %}
@@ -336,6 +337,22 @@
                 btn.innerHTML = '☀️';
                 setCookie('theme', 'dark');
             }
+        });
+
+        document.querySelectorAll('form[data-loading-form]').forEach((form) => {
+            form.addEventListener('submit', (e) => {
+                if (form.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = 'true';
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+                    submitBtn.textContent = submitBtn.dataset.loadingText || 'Generating... Please wait';
+                }
+            });
         });
     </script>
 </body>
