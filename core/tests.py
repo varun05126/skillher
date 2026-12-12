@@ -1085,10 +1085,35 @@ class Step1EmailRelayTests(TestCase):
                 },
                 follow=True,
             )
-            self.assertContains(reg, 'activated without email verification')
+            self.assertContains(reg, 'could not send the verification email')
             tara = User.objects.get(username='tara')
-            self.assertTrue(tara.profile.email_verified)
+            self.assertFalse(tara.profile.email_verified)
 
+            # Still unverified: login is blocked until verified
+            blocked = self.client.post(reverse('login'), {'username': 'tara', 'password': 'StrongPass123!'})
+            self.assertEqual(blocked.status_code, 200)
+            self.assertContains(blocked, 'Please verify your email address')
+
+            # Resend failure shows error and does not claim sent
+            resend_fail = self.client.post(reverse('resend_verification'), {'email': 'tara@example.com'})
+            self.assertEqual(resend_fail.status_code, 200)
+            self.assertContains(resend_fail, 'Unable to send verification email')
+
+            # Password reset failure does not claim sent
             reset_resp = self.client.post(reverse('password_reset'), {'email': 'tara@example.com'})
             self.assertEqual(reset_resp.status_code, 200)
             self.assertContains(reset_resp, 'Unable to send password reset email')
+
+        # Resend succeeds once relay recovers
+        mock_ok = MagicMock(status_code=200)
+        mock_ok.raise_for_status.return_value = None
+        with override_settings(
+            DEBUG=False,
+            EMAIL_VERIFICATION_REQUIRED=True,
+            EMAIL_BACKEND='core.email_backend.RelayEmailBackend',
+            EMAIL_RELAY_URL='https://relay.example.vercel.app/api/send',
+            EMAIL_RELAY_SECRET='secret-123',
+        ), patch('core.email_backend.httpx.post', return_value=mock_ok) as mock_post:
+            resend_ok = self.client.post(reverse('resend_verification'), {'email': 'tara@example.com'}, follow=True)
+            self.assertEqual(mock_post.call_count, 1)
+            self.assertContains(resend_ok, 'new verification link has been sent')

@@ -30,6 +30,8 @@ htmlcov/
 
 node_modules/
 email-relay/node_modules/
+email-relay/.vercel/
+.vercel/
 frontend/node_modules/
 
 dist/

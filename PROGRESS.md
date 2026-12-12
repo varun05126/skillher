@@ -1,10 +1,10 @@
 # HerAscend (formerly SkillHer) — Progress Tracker
 
 ## Current Status
-- **Current Phase:** Remaining Work — Step 1: Email Relay (Completed on `completion` branch)
-- **Current Task:** Step 1 complete; awaiting user approval to start Step 2 (Security)
-- **Next Step:** Upon user approval, begin **Step 2: Security** (HSTS, secure cookies, CSRF, security headers, shared rate limits on login/register/resend/reset/AI)
-- **Stopped At:** End of Step 1 (Email Relay) on branch `completion` (38/38 tests passing)
+- **Current Phase:** Step A — Deploy Now (Completed & merged to `main`)
+- **Current Task:** Step A complete; waiting for user confirmation of Render/Vercel deploy before starting Step B (Security)
+- **Next Step:** Upon user confirmation of deploy, begin **Step B: Security** on `completion` branch
+- **Stopped At:** End of Step A (merged `completion` → `main` and pushed `main`)
 
 ---
 
@@ -79,6 +79,11 @@
 ---
 
 ## Completed Work
+- **2026-12-12 — Step A: Deploy Now (branch `completion` → merged to `main`)**
+  - Updated `core/views.py` (`RegisterView` & `resend_verification`) so failed email delivery when `EMAIL_VERIFICATION_REQUIRED=True` keeps the account unverified (`email_verified=False`), displays a clear error, and allows resend.
+  - Added `.vercel/` and `email-relay/.vercel/` to `.gitignore`; updated `Step1EmailRelayTests` in `core/tests.py`.
+  - Ran all 38 tests (`OK`), `manage.py check --deploy` (`1` warning: `security.W004` `SECURE_HSTS_SECONDS`, planned for Step B), fresh DB migration (`0001`–`0009`), and secret scan (`clean`).
+  - Merged `completion` into `main` (`--no-ff`) and pushed `main`.
 - **2026-12-12 — Remaining Work Step 1: Vercel Email Relay (branch `completion`)**
   - Created `email-relay/` Vercel function (`package.json`, `api/send.js`) using Nodemailer + Gmail, enforcing `POST` only, constant-time `x-relay-secret` header check, strict JSON/email/length validation, and zero secret logging (`node --check` passed).
   - Created `core/email_backend.py` (`RelayEmailBackend` with 10s HTTPS timeout and safe error handling, plus `is_email_configured()`).

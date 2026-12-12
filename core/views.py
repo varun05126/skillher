@@ -162,10 +162,9 @@ class RegisterView(View):
                 sent = 0
 
             if not sent:
-                Profile.objects.filter(user=user).update(email_verified=True)
-                messages.warning(
+                messages.error(
                     request,
-                    'Account created, but email delivery is currently unavailable so your account was activated without email verification.',
+                    'Account created, but we could not send the verification email right now. Please use Resend Verification to try again.',
                 )
             else:
                 messages.success(
@@ -198,6 +197,9 @@ def verify_email(request, uidb64, token):
 def resend_verification(request):
     """Allow an unverified user to request a fresh verification email."""
     if request.method == 'POST':
+        if not getattr(settings, 'EMAIL_VERIFICATION_REQUIRED', True) or not is_email_configured():
+            messages.error(request, 'Email verification is currently unavailable.')
+            return redirect('login')
         form = ResendVerificationForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data['email']
@@ -209,6 +211,11 @@ def resend_verification(request):
                         _send_verification_email(request, user)
                     except Exception as exc:
                         logger.exception('Failed to resend verification email: %s', exc)
+                        messages.error(
+                            request,
+                            'Unable to send verification email right now. Please try again later.',
+                        )
+                        return render(request, 'resend_verification.html', {'form': form})
             messages.success(
                 request,
                 'If an unverified account with that email exists, a new verification link has been sent.',
